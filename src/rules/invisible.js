@@ -8,7 +8,8 @@ const isZeroWidth = (cp) =>
   (cp >= 0x200b && cp <= 0x200d) ||
   (cp >= 0x2060 && cp <= 0x2064) ||
   cp === 0xfeff;
-const isWord = (ch) => ch !== undefined && /^[A-Za-z0-9]$/.test(ch);
+const WORD = /^[\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}0-9]$/u;
+const isWord = (ch) => ch !== undefined && WORD.test(ch);
 
 function kindOf(cp) {
   if (isTag(cp)) return 'tag';
@@ -37,22 +38,23 @@ function decodeTags(run) {
     .join('');
 }
 
-function toFinding(kind, run, prev, next) {
+function toFinding(kind, run, prev, next, strict) {
   if (kind === 'tag') {
     if (isFlag(prev, run)) return null;
     return { kind, index: run[0].index, text: decodeTags(run) };
   }
-  if (kind === 'zero-width') {
+  if (kind === 'zero-width' && !strict) {
     if (run[0].index === 0 && run[0].cp === 0xfeff) run = run.slice(1);
     if (run.length === 0) return null;
-    // Single joiners are normal in emoji, Persian and Thai; between ASCII letters they split words.
+    // Single joiners are normal in emoji, Persian and Thai; between Latin, Greek or Cyrillic letters they split words.
     if (run.length === 1 && !(isWord(prev?.ch) && isWord(next?.ch)))
       return null;
   }
   return { kind, index: run[0].index, codePoints: run.map((c) => hex(c.cp)) };
 }
 
-export function findInvisible(text) {
+// strict flags every zero-width character, for places like URLs where none belong.
+export function findInvisible(text, { strict = false } = {}) {
   if (!text) return [];
   const chars = [];
   let index = 0;
@@ -70,7 +72,13 @@ export function findInvisible(text) {
     }
     let j = i + 1;
     while (j < chars.length && kindOf(chars[j].cp) === kind) j++;
-    const finding = toFinding(kind, chars.slice(i, j), chars[i - 1], chars[j]);
+    const finding = toFinding(
+      kind,
+      chars.slice(i, j),
+      chars[i - 1],
+      chars[j],
+      strict,
+    );
     if (finding) findings.push(finding);
     i = j;
   }

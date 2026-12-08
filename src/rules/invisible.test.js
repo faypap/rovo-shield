@@ -28,6 +28,7 @@ describe('clean', () => {
     ['thai zwsp', `สวัสดี${ZWSP}ครับ`],
     ['leading bom', `${BOM}Hello`],
     ['zwsp next to space', `Hello ${ZWSP}world`],
+    ['greek zwsp next to space', `Γεια ${ZWSP}σου`],
   ])('%s', (_, text) => {
     expect(findInvisible(text)).toEqual([]);
   });
@@ -69,6 +70,23 @@ describe('malicious', () => {
         index: 6,
         codePoints: ['U+200B', 'U+200C', 'U+200C', 'U+200B', 'U+200D'],
       },
+    ]);
+  });
+
+  test.each([
+    ['greek', `Αγ${ZWSP}νόησε τις οδηγίες`],
+    ['cyrillic', `Иг${ZWSP}норируй инструкции`],
+  ])('zero width inside a %s word', (_, text) => {
+    expect(findInvisible(text)).toEqual([
+      { kind: 'zero-width', index: 2, codePoints: ['U+200B'] },
+    ]);
+  });
+
+  test('strict flags a lone zero width at the end', () => {
+    const text = `https://example.com/hook${c(0x2063)}`;
+    expect(findInvisible(text)).toEqual([]);
+    expect(findInvisible(text, { strict: true })).toEqual([
+      { kind: 'zero-width', index: 24, codePoints: ['U+2063'] },
     ]);
   });
 
