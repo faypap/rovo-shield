@@ -19,6 +19,11 @@ Runtime nodejs24.x. I run forge deploy, forge install and forge logs -n 50 mysel
 - Short natural names. ESLint + Prettier. Same for README and commit messages.
 - Give me small, testable steps and exact commands. Write files directly; cat heredocs only for commands I run. No inline # comments in commands.
 
+## Git
+
+- Work directly on main, no feature branches.
+- Commit and push only when I ask.
+
 ## Precedence
 
 Where AGENTS.md conflicts with this file, this file wins (comments, who runs deploy/install).
