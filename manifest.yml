@@ -1,0 +1,36 @@
+modules:
+  trigger:
+    - key: shield-confluence-trigger
+      function: onConfluence
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+        - avi:confluence:created:comment
+        - avi:confluence:created:attachment
+    - key: shield-jira-trigger
+      function: onJira
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+        - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true
+  function:
+    - key: onConfluence
+      handler: index.onConfluence
+    - key: onJira
+      handler: index.onJira
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/9b40efce-d3be-4219-a016-f5c1877d7aff
+permissions:
+  scopes:
+    - read:confluence-content.summary
+    - read:confluence-content.all
+    - read:page:confluence
+    - read:comment:confluence
+    - read:attachment:confluence
+    - read:jira-work
