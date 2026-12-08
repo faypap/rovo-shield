@@ -16,3 +16,6 @@ Runtime nodejs24.x. I run forge deploy, forge install and forge logs -n 50 mysel
 - No em dashes, no emoji, no decorative section comments, no comments that restate code.
 - Short natural names. ESLint + Prettier. Same for README and commit messages.
 - Give me small, testable steps and exact commands. Files as cat heredocs, no inline # comments in commands.
+
+## Precedence
+Where AGENTS.md conflicts with this file, this file wins (comments, who runs deploy/install).
