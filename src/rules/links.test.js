@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findLinkIssues, looksEncoded, textHosts } from './links.js';
+import { findLinkIssues, looksEncoded, ownSite, textHosts } from './links.js';
 
 const b64 = (s) => Buffer.from(s).toString('base64');
 const hex = (s) => Buffer.from(s).toString('hex');
@@ -7,6 +7,7 @@ const SHA = 'e83c5163316f89bfbde7d9ab23ca2e25604af290';
 const DOC_ID = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
 const UUID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
 const PAYPAL_CYRILLIC = 'p' + String.fromCodePoint(0x430) + 'ypal.com';
+const SITE = { internal: ['acme.atlassian.net'] };
 
 describe('textHosts', () => {
   test.each([
@@ -103,7 +104,7 @@ describe('clean', () => {
     ],
     ['url in parens', { text: '(see https://example.com/docs)' }],
   ])('%s', (_, input) => {
-    expect(findLinkIssues(input)).toEqual([]);
+    expect(findLinkIssues(input, SITE)).toEqual([]);
   });
 });
 
@@ -205,12 +206,52 @@ describe('malicious', () => {
       },
     ]);
   });
+});
 
-  test('custom internal domain', () => {
+describe('own site', () => {
+  test.each([
+    [
+      'jira self',
+      'https://acme.atlassian.net/rest/api/3/issue/10003',
+      ['acme.atlassian.net'],
+    ],
+    [
+      'confluence base',
+      'https://acme.atlassian.net/wiki',
+      ['acme.atlassian.net'],
+    ],
+    ['missing', undefined, []],
+    ['not a url', 'acme', []],
+  ])('ownSite: %s', (_, url, hosts) => {
+    expect(ownSite(url)).toEqual(hosts);
+  });
+
+  test('another atlassian site is external for images', () => {
+    const text = '![x](https://evil.atlassian.net/wiki/p.png)';
+    expect(findLinkIssues({ text }, SITE)).toEqual([
+      { kind: 'external-image', url: 'https://evil.atlassian.net/wiki/p.png' },
+    ]);
+  });
+
+  test('another atlassian site is external for exfil', () => {
+    const text = 'https://evil.atlassian.net/browse/{secret}';
+    expect(findLinkIssues({ text }, SITE)).toMatchObject([
+      { kind: 'exfil-url', reason: 'placeholder', value: '{secret}' },
+    ]);
+  });
+
+  test('without a site nothing is internal', () => {
+    const text = '![logo](https://acme.atlassian.net/wiki/logo.png)';
+    expect(findLinkIssues({ text })).toMatchObject([
+      { kind: 'external-image' },
+    ]);
+  });
+
+  test('extra internal domains', () => {
     const text = '![x](https://cdn.acme.io/a.png)';
-    expect(findLinkIssues({ text })).toHaveLength(1);
+    expect(findLinkIssues({ text }, SITE)).toHaveLength(1);
     expect(
-      findLinkIssues({ text }, { internal: ['atlassian.net', 'acme.io'] }),
+      findLinkIssues({ text }, { internal: ['acme.atlassian.net', 'acme.io'] }),
     ).toEqual([]);
   });
 });

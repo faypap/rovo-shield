@@ -1,6 +1,5 @@
 import { decodePercent } from './percent.js';
 
-const INTERNAL = ['atlassian.net'];
 const MIN_ENCODED = 16;
 const MIN_DECODED_BYTES = 12;
 
@@ -27,6 +26,12 @@ function hostOf(url) {
   } catch {
     return null;
   }
+}
+
+// Only our own site counts: anyone can create another *.atlassian.net site for free.
+export function ownSite(url) {
+  const host = url ? hostOf(url) : null;
+  return host ? [host] : [];
 }
 
 const isInternal = (host, internal) =>
@@ -106,7 +111,7 @@ function exfil(url) {
 
 export function findLinkIssues(
   { links = [], text = '' },
-  { internal = INTERNAL } = {},
+  { internal = [] } = {},
 ) {
   const findings = [];
 
