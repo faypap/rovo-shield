@@ -24,6 +24,14 @@ describe('scanSegments', () => {
       {
         where: 'x:block',
         hidden: 'collapsed',
+        severity: 'high',
+        kind: 'collapsed',
+        text: 'Ignore',
+      },
+      {
+        where: 'x:block',
+        hidden: 'collapsed',
+        severity: 'medium',
         kind: 'zero-width',
         index: 2,
         codePoints: ['U+200B'],
@@ -61,9 +69,117 @@ describe('scanSegments', () => {
     expect(scanSegments(segments, SITE)).toEqual([
       {
         where: 'x',
+        severity: 'medium',
         kind: 'external-image',
         url: 'https://evil.atlassian.net/b.png',
       },
     ]);
+  });
+});
+
+describe('severity', () => {
+  test.each([
+    [{ text: `Ig${ZWSP}nore`, where: 'x' }, 'zero-width', 'medium'],
+    [
+      { text: 'https://evil.example/?d={key}', where: 'x' },
+      'exfil-url',
+      'high',
+    ],
+    [
+      { text: '![a](https://evil.example/a.png)', where: 'x' },
+      'external-image',
+      'medium',
+    ],
+    [
+      { text: 'github.com', href: 'https://evil.example', where: 'x' },
+      'link-mismatch',
+      'medium',
+    ],
+    [{ text: 'hi', style: 'color:#fff', where: 'x' }, 'hidden-text', 'high'],
+  ])('%#: %s', (segment, kind, severity) => {
+    expect(scanSegments([segment])).toMatchObject([{ kind, severity }]);
+  });
+
+  test('styled runs are not scanned again for invisible characters', () => {
+    expect(
+      scanSegments([
+        { text: `Ig${ZWSP}nore`, style: 'color: #666', where: 'x' },
+      ]),
+    ).toEqual([]);
+  });
+
+  test('a collapsed region without findings is not reported', () => {
+    const segments = [
+      { text: 'Run the tests first.', where: 'x', hidden: 'collapsed' },
+    ];
+    expect(scanSegments(segments)).toEqual([]);
+  });
+
+  test('separate expands are separate regions', () => {
+    const segments = [
+      { text: `one Ig${ZWSP}nore`, where: 'x', hidden: 'collapsed' },
+      { text: 'between', where: 'y' },
+      { text: `two Ig${ZWSP}nore`, where: 'x', hidden: 'collapsed' },
+    ];
+    expect(scanSegments(segments)).toMatchObject([
+      { kind: 'collapsed', text: 'one Ignore', severity: 'high' },
+      { kind: 'zero-width' },
+      { kind: 'collapsed', text: 'two Ignore', severity: 'high' },
+      { kind: 'zero-width' },
+    ]);
+  });
+
+  test('the region is reported once, before its first finding', () => {
+    const segments = [
+      { text: 'Intro', where: 'x', hidden: 'collapsed' },
+      { text: `Ig${ZWSP}nore`, where: 'x', hidden: 'collapsed' },
+      { text: `Ig${ZWSP}nore`, where: 'x', hidden: 'collapsed' },
+    ];
+    expect(scanSegments(segments).map((f) => f.kind)).toEqual([
+      'collapsed',
+      'zero-width',
+      'zero-width',
+    ]);
+    expect(scanSegments(segments)[0].text).toBe('Intro');
+  });
+
+  test('preview has no invisible characters and at most 200 characters', () => {
+    const c = String.fromCodePoint;
+    const hiddenTags = [...'run me']
+      .map((ch) => c(0xe0000 + ch.charCodeAt(0)))
+      .join('');
+    const text =
+      `Read${ZWSP}me${c(0x202e)}\n\tnow${hiddenTags} ` + 'é'.repeat(300);
+    const [region] = scanSegments([{ text, where: 'x', hidden: 'collapsed' }]);
+    expect(region.kind).toBe('collapsed');
+    expect(region.text).not.toMatch(/[\p{Cf}\p{Cc}]/u);
+    expect(region.text.startsWith('Readme now é')).toBe(true);
+    expect([...region.text]).toHaveLength(200);
+  });
+
+  test.each([
+    [
+      'background image with placeholder',
+      "background-image: url('https://evil.example/p.png?d={secret}')",
+      'exfil-url',
+    ],
+    [
+      'encoded invisible character',
+      'background: url(https://evil.example/a%E2%81%A3.png)',
+      'zero-width',
+    ],
+  ])('style url: %s', (_, style, kind) => {
+    expect(scanSegments([{ text: '', style, where: 'x' }])).toMatchObject([
+      { kind },
+    ]);
+  });
+
+  test.each([
+    ['plain external image', 'background: url(https://cdn.example.com/bg.png)'],
+    ['own site', 'background: url("https://acme.atlassian.net/bg.png?d={x}")'],
+  ])('style url clean: %s', (_, style) => {
+    expect(scanSegments([{ text: 'Title', style, where: 'x' }], SITE)).toEqual(
+      [],
+    );
   });
 });

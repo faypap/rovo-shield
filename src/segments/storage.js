@@ -49,6 +49,13 @@ const STRUCTURAL = new Set([
 const isInline = (tag) => INLINE.has(tag) || tag.startsWith('ri:');
 const isHref = (tag, attr) =>
   (tag === 'a' && attr === 'href') || (tag === 'ri:url' && attr === 'ri:value');
+const isStyle = (tag, attr) =>
+  attr === 'style' || (tag === 'font' && attr === 'color');
+
+function styleOf(tag, attrs) {
+  const color = tag === 'font' && attrs.color ? `color: ${attrs.color};` : '';
+  return [attrs.style, color].filter(Boolean).join(' ');
+}
 
 export function storageSegments(html) {
   if (!html) return [];
@@ -57,6 +64,7 @@ export function storageSegments(html) {
   const blocks = [];
   const macros = [];
   const links = [];
+  const styled = [];
   let text = '';
   let param = null;
 
@@ -87,13 +95,25 @@ export function storageSegments(html) {
 
     // Attribute values such as titles, alt text and file names are content an agent may read.
     for (const [attr, value] of Object.entries(attrs)) {
-      if (value && !isHref(tag, attr) && !STRUCTURAL.has(attr)) {
+      const skip =
+        isHref(tag, attr) || isStyle(tag, attr) || STRUCTURAL.has(attr);
+      if (value && !skip) {
         push({ text: value, where: `storage:${tag}@${attr}` });
       }
     }
 
     const parent = tags.at(-1);
     tags.push(tag);
+    // A styled element becomes its own segment, so a rule can see which text the style hides.
+    const style = styleOf(tag, attrs);
+    if (style) {
+      styled.push({
+        depth: tags.length,
+        text: '',
+        style,
+        where: `storage:${tag}`,
+      });
+    }
     if (tag === 'a')
       links.push({ text: '', href: attrs.href, where: 'storage:a' });
     else if (tag === 'ac:link')
@@ -118,11 +138,18 @@ export function storageSegments(html) {
       return;
     }
     text += value;
-    for (const link of links) link.text += value;
+    for (const open of [...links, ...styled]) open.text += value;
   }
 
   function onclosetag(tag) {
     if (tag === 'br') return;
+    if (styled.at(-1)?.depth === tags.length) {
+      const { text: inner, style, where } = styled.pop();
+      // Kept without text when the style loads a URL, e.g. a background image.
+      if (!BLANK.test(inner) || /url\(/i.test(style)) {
+        push({ text: inner, style, where });
+      }
+    }
     tags.pop();
     if (tag === 'ac:parameter' && param) {
       const macro = macros.at(-1)?.name ?? 'macro';
