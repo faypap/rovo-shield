@@ -65,6 +65,9 @@
 - Τα ίδια αρχεία, αν ανέβουν ξανά, δημιουργούν νέα έκδοση (updated:attachment,
   που δεν ακούμε ακόμα).
 
+## Site
+- asApp: Jira issue self = api.atlassian.com, το site από GET /rest/api/3/serverInfo (χωρίς scope). Confluence v2 _links.base = σωστό site.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,

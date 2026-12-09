@@ -28,15 +28,12 @@ async function confluence(path) {
   return res.json();
 }
 
-// base is logged until we know whether asApp gives the site or api.atlassian.com here too.
 async function scanPage(id) {
   const data = await confluence(
     route`/wiki/api/v2/pages/${id}?body-format=storage`,
   );
-  const base = data._links?.base;
-  const internal = ownSite(base);
+  const internal = ownSite(data._links?.base);
   return {
-    base,
     internal,
     findings: scanHtml(data.body?.storage?.value, internal),
   };
@@ -46,10 +43,8 @@ async function scanComment(id) {
   const data = await confluence(
     route`/wiki/api/v2/footer-comments/${id}?body-format=storage`,
   );
-  const base = data._links?.base;
-  const internal = ownSite(base);
+  const internal = ownSite(data._links?.base);
   return {
-    base,
     internal,
     findings: scanHtml(data.body?.storage?.value, internal),
   };
@@ -57,13 +52,12 @@ async function scanComment(id) {
 
 async function scanAttachment(id) {
   const meta = await confluence(route`/wiki/api/v2/attachments/${id}`);
-  const base = meta._links?.base;
-  const internal = ownSite(base);
+  const internal = ownSite(meta._links?.base);
   if (!meta.mediaType?.startsWith('text/')) {
-    return { base, internal, skipped: meta.mediaType };
+    return { internal, skipped: meta.mediaType };
   }
   if (meta.fileSize > MAX_ATTACHMENT_BYTES) {
-    return { base, internal, skipped: 'too large' };
+    return { internal, skipped: 'too large' };
   }
 
   const res = await api
@@ -72,7 +66,7 @@ async function scanAttachment(id) {
       route`/wiki/rest/api/content/${meta.pageId}/child/attachment/${id}/download`,
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-  return { base, internal, findings: scanText(await res.text(), internal) };
+  return { internal, findings: scanText(await res.text(), internal) };
 }
 
 const scanners = {
