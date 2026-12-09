@@ -2,6 +2,7 @@
 
 Forge app (Jira, Confluence, Rovo) that detects prompt injection in content AI agents read.
 Runtime nodejs24.x. I run forge deploy, forge install and forge logs -n 50 myself.
+Plan and schedule are in docs/schedule.md, decisions and progress in docs/decisions.md.
 
 @AGENTS.md
 
