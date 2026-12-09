@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "zero-width"
+  ],
+  "note": "url-encoded U+2063 in an href, as in the spike"
+}

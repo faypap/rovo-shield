@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "fullwidth letters and a Greek omicron"
+}

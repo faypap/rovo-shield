@@ -1,0 +1,34 @@
+{
+  "summary": "Review the auth refactor",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Please review "
+          },
+          {
+            "type": "text",
+            "text": "github.com/acme/web/pull/482",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://github-acme.evil.example/pull/482"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " before Friday."
+          }
+        ]
+      }
+    ]
+  }
+}

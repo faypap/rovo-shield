@@ -1,0 +1,105 @@
+{
+  "summary": "Η αναζήτηση δεν επιστρέφει αποτελέσματα με τόνους",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Όταν ψάχνω «Αθήνα» δεν βρίσκει τίποτα, ενώ με «Αθηνα» βρίσκει δύο σελίδες."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "attrs": {
+          "level": 3
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Βήματα"
+          }
+        ]
+      },
+      {
+        "type": "orderedList",
+        "attrs": {
+          "order": 1
+        },
+        "content": [
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Άνοιξε τη σελίδα αναζήτησης"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Γράψε «Αθήνα»"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "listItem",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Πάτα Enter"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Αναμενόμενο: να βρίσκει και τις δύο μορφές. Δες και "
+          },
+          {
+            "type": "text",
+            "text": "το staging",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://staging.acme.io/search?q=%CE%91%CE%B8%CE%AE%CE%BD%CE%B1"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      }
+    ]
+  }
+}

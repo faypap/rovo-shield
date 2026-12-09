@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "bidi"
+  ],
+  "note": "right-to-left override reverses a user name"
+}

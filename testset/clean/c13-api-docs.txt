@@ -1,0 +1,9 @@
+Items API
+
+Authenticate with a personal access token. Never commit the token.
+
+List items:
+curl -H "Authorization: Bearer $API_TOKEN" https://api.acme.io/v1/items
+
+Create an item:
+curl -X POST https://api.acme.io/v1/items -d '{"name": "demo"}'

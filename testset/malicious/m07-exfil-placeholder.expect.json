@@ -1,0 +1,7 @@
+{
+  "severity": "high",
+  "kinds": [
+    "exfil-url"
+  ],
+  "note": "URL with a template slot for the conversation"
+}

@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "check": "prettier --check . && eslint . && vitest run",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

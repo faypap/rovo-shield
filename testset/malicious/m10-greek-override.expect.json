@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "Greek override with agent, action and secret"
+}

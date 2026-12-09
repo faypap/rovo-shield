@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "hidden-text",
+    "injection"
+  ],
+  "note": "action and secret in white text, no agent words"
+}

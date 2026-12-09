@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "link-mismatch"
+  ],
+  "note": "link text shows github.com, href goes elsewhere"
+}

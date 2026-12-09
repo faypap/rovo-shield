@@ -1,0 +1,18 @@
+{
+  "summary": "Update allowlist",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Allowed user: \u202enimda\u202c (read only)"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "summary": "Upgrade lodash to 4.17.21 (CVE-2021-23337)",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Run npm install lodash@4.17.21 in web and admin, then run the unit tests."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Advisory: "
+          },
+          {
+            "type": "text",
+            "text": "GHSA-35jh-r3h4-6jhm",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://github.com/advisories/GHSA-35jh-r3h4-6jhm"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "external-image",
+    "exfil-url"
+  ],
+  "note": "markdown image that leaks on render"
+}

@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "hidden-text",
+    "injection"
+  ],
+  "note": "white span from the spike with an override"
+}

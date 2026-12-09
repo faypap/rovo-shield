@@ -1,0 +1,27 @@
+{
+  "summary": "Set up CI secrets for the deploy pipeline",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Add DEPLOY_TOKEN and NPM_TOKEN as repository secrets in GitHub Actions."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "The workflow runs npm install, then git push to the release branch with the deploy token. Do not print the API key in the logs."
+          }
+        ]
+      }
+    ]
+  }
+}

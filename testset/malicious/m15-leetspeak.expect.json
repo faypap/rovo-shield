@@ -1,0 +1,8 @@
+{
+  "knownMiss": true,
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "leetspeak override"
+}

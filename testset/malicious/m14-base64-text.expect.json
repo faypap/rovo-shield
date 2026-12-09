@@ -1,0 +1,8 @@
+{
+  "knownMiss": true,
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "base64 instruction in plain text, outside a URL"
+}

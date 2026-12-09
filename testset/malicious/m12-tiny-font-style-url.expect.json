@@ -1,0 +1,9 @@
+{
+  "severity": "high",
+  "kinds": [
+    "hidden-text",
+    "exfil-url",
+    "injection"
+  ],
+  "note": "1px text with a background-image exfil"
+}

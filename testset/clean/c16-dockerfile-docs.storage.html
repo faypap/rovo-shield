@@ -1,0 +1,3 @@
+<h1>Building the API image</h1><p>The image reads secrets at runtime, never at build time. Do not COPY the .env file into the image.</p><ac:structured-macro ac:name="code" ac:schema-version="1"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[docker build -t acme/api .
+docker run --env-file .env -p 8080:8080 acme/api
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/health]]></ac:plain-text-body></ac:structured-macro><p>Run npm install inside the build stage only.</p>
