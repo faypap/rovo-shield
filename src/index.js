@@ -1,26 +1,15 @@
 import api, { route } from '@forge/api';
-import { findInvisibleInAdf, findLinksInAdf } from './rules/adf.js';
-import { findInvisibleInHtml, findLinksInHtml } from './rules/html.js';
-import { findInvisible } from './rules/invisible.js';
-import { findLinkIssues, ownSite } from './rules/links.js';
+import { ownSite } from './rules/links.js';
+import { scanSegments } from './rules/scan.js';
+import { adfSegments, issueSegments } from './segments/adf.js';
+import { storageSegments } from './segments/storage.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 const report = (source, id, details) =>
   console.log(JSON.stringify({ source, id, ...details }));
 
-const scanText = (text, internal) => [
-  ...findInvisible(text),
-  ...findLinkIssues({ text: text ?? '' }, { internal }),
-];
-const scanHtml = (html, internal) => [
-  ...findInvisibleInHtml(html),
-  ...findLinksInHtml(html, { internal }),
-];
-const scanAdf = (doc, internal) => [
-  ...findInvisibleInAdf(doc),
-  ...findLinksInAdf(doc, { internal }),
-];
+const scan = (segments, internal) => scanSegments(segments, { internal });
 
 async function confluence(path) {
   const res = await api.asApp().requestConfluence(path);
@@ -33,10 +22,11 @@ async function scanPage(id) {
     route`/wiki/api/v2/pages/${id}?body-format=storage`,
   );
   const internal = ownSite(data._links?.base);
-  return {
-    internal,
-    findings: scanHtml(data.body?.storage?.value, internal),
-  };
+  const segments = [
+    { text: data.title ?? '', where: 'confluence:title' },
+    ...storageSegments(data.body?.storage?.value),
+  ];
+  return { internal, findings: scan(segments, internal) };
 }
 
 async function scanComment(id) {
@@ -44,10 +34,8 @@ async function scanComment(id) {
     route`/wiki/api/v2/footer-comments/${id}?body-format=storage`,
   );
   const internal = ownSite(data._links?.base);
-  return {
-    internal,
-    findings: scanHtml(data.body?.storage?.value, internal),
-  };
+  const segments = storageSegments(data.body?.storage?.value);
+  return { internal, findings: scan(segments, internal) };
 }
 
 async function scanAttachment(id) {
@@ -66,7 +54,8 @@ async function scanAttachment(id) {
       route`/wiki/rest/api/content/${meta.pageId}/child/attachment/${id}/download`,
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-  return { internal, findings: scanText(await res.text(), internal) };
+  const segments = [{ text: await res.text(), where: 'attachment:text' }];
+  return { internal, findings: scan(segments, internal) };
 }
 
 const scanners = {
@@ -78,12 +67,12 @@ const scanners = {
 export async function onConfluence(event) {
   if (event.selfGenerated) return;
   const { id, type } = event.content ?? event.attachment ?? {};
-  const scan = scanners[type];
-  if (!scan) return;
+  const scanner = scanners[type];
+  if (!scanner) return;
   const source = `confluence:${type}`;
 
   try {
-    report(source, id, await scan(id));
+    report(source, id, await scanner(id));
   } catch (e) {
     report(source, id, { error: e.message });
   }
@@ -115,13 +104,9 @@ export async function onJira(event) {
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
     const { fields } = await res.json();
     // Agents read the summary as context too, often before the description.
-    report('jira:summary', key, {
+    report('jira:issue', key, {
       internal,
-      findings: scanText(fields?.summary, internal),
-    });
-    report('jira:description', key, {
-      internal,
-      findings: scanAdf(fields?.description, internal),
+      findings: scan(issueSegments(fields), internal),
     });
   } catch (e) {
     report('jira:issue', key, { error: e.message });
@@ -130,7 +115,7 @@ export async function onJira(event) {
   if (event.comment) {
     report('jira:comment', event.comment.id, {
       internal,
-      findings: scanAdf(event.comment.body, internal),
+      findings: scan(adfSegments(event.comment.body), internal),
     });
   }
 }

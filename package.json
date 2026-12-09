@@ -23,6 +23,6 @@
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
-    "entities": "^9.0.0"
+    "htmlparser2": "^12.0.0"
   }
 }
