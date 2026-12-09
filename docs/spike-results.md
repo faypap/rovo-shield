@@ -68,6 +68,50 @@
 ## Site
 - asApp: Jira issue self = api.atlassian.com, το site από GET /rest/api/3/serverInfo (χωρίς scope). Confluence v2 _links.base = σωστό site.
 
+## Forge LLMs (έρευνα στα docs, 9/12/2026, χωρίς κώδικα ακόμα)
+- Πακέτο: `@forge/llm` (npm latest 1.1.1, εξαρτάται από `@forge/api` ^8.6.0,
+  που ήδη έχουμε). `import { chat } from '@forge/llm'`, επίσης `stream`, `list`.
+  https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
+- Κλήση: `chat({ model, messages, max_completion_tokens?, temperature?, top_p?,
+  tools?, tool_choice? })`. Messages με role system/user/assistant/tool. Απάντηση:
+  `choices[].message`, `choices[].finish_reason`, `usage.input_tokens/output_tokens`.
+  Μόνο κείμενο.
+- Manifest: module `llm`, μία φορά ανά app, `model: [claude]` (μόνο η οικογένεια
+  claude υποστηρίζεται). Κανένα scope ή permission δεν αναφέρεται.
+  https://developer.atlassian.com/platform/forge/manifest-reference/modules/llm/
+- Η προσθήκη του module = major version, ο admin κάθε υπάρχουσας εγκατάστασης
+  πρέπει να την εγκρίνει. Στο Marketplace και στην εγκατάσταση δηλώνεται ότι
+  το app χρησιμοποιεί Forge LLMs. https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api/
+- Μοντέλα: υπάρχει `claude-haiku-5-5` (ACTIVE, απόσυρση όχι πριν τις 7/10/2027) και
+  `claude-haiku-4-5-20251001`. Επίσης Sonnet 4.6/5/5.5, Opus 4.6 έως 5.5.
+  Ειδοποίηση απόσυρσης τουλάχιστον 6 μήνες όπου γίνεται.
+  https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-models/
+- Το Haiku 5.5 ΔΕΝ δέχεται temperature ούτε top_p: τα παραλείπουμε.
+- Δεν υπάρχει JSON mode / response_format. Το JSON το ζητάμε στο prompt και το
+  επικυρώνουμε εμείς (ήδη κανόνας στο CLAUDE.md). Tools υπάρχουν, δεν τα δίνουμε.
+- Όρια ανά εγκατάσταση: 100 requests/λεπτό, 500K tokens/λεπτό ανά μοντέλο,
+  Haiku context 200K in / 64K out. Inference ως 5 λεπτά μόνο με Async events,
+  αλλιώς ισχύει το timeout της function. https://developer.atlassian.com/platform/forge/limits-llm/
+- Κόστος: ΚΑΝΕΝΑ δωρεάν όριο, όλα χρεώνονται στον developer (στον Forge
+  λογαριασμό). Haiku 5.5: $0.50 / 1M input, $2.50 / 1M output tokens.
+  https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/
+  Εκτίμηση (δική μας, όχι από τα docs): ~2.000 tokens in + 150 out ανά κλήση
+  ≈ $0.0014, άρα τα $5 φτάνουν για ~3.500 κλήσεις.
+- Runs on Atlassian: "The app retains its Runs on Atlassian eligibility after the
+  module is added." https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
+- Moderation: τα requests περνούν τους ίδιους ελέγχους με το Rovo, τα high-risk
+  μπλοκάρονται. https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api/
+  Πιθανό πρόβλημα για εμάς: στέλνουμε σκόπιμα κακόβουλο κείμενο.
+
+### Ανοιχτά (δεν βρέθηκαν στα docs)
+- EAP / preview / GA και διαθεσιμότητα ανά region.
+- Αν υπάρχει ρύθμιση "AI enabled" στο site και τι γίνεται αν το AI είναι κλειστό.
+- Default μοντέλο (δίνουμε πάντα ρητά `claude-haiku-5-5`).
+- Λίστα κωδικών σφάλματος, και τι επιστρέφει το moderation όταν μπλοκάρει.
+- Retention δεδομένων και αν το περιεχόμενο φεύγει σε τρίτους.
+- Αν το `forge tunnel` υποστηρίζει κλήσεις LLM.
+- Μέγιστο μέγεθος payload πέρα από το context window.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
@@ -76,8 +120,9 @@ read:jira-work
 Το app είναι "eligible for Runs on Atlassian" (καμία κλήση εκτός Atlassian).
 
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
-1. Κλήση LLM μέσα από το Forge: υπάρχει native λύση ή χρειάζεται εξωτερικό API;
-   Αν χρειάζεται εξωτερικό, χάνουμε το "Runs on Atlassian".
+1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και
+   κρατά το Runs on Atlassian. Μένει spike κώδικα: latency, moderation σε
+   κακόβουλο κείμενο, πραγματικό κόστος ανά κλήση.
 2. Εξαγωγή κειμένου από συμπιεσμένα PDF μέσα στα όρια μνήμης και χρόνου του Forge.
 3. Live Docs: στέλνουν κάποιο event;
 4. Inline comments: /wiki/api/v2/inline-comments/{id} (δεν δοκιμάστηκε).
