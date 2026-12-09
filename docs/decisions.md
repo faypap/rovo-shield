@@ -13,7 +13,7 @@
 | 8/12 | Classifier: Forge LLMs, Haiku 5.5, προαιρετικός (aiEnabled), ως $5 | Κρατά Runs on Atlassian. Δεν υπάρχουν δωρεάν credits για το hackathon |
 | 8/12 | Zero-width: strict στα URLs, στο κείμενο μόνο μέσα σε λέξη (Latin/Greek/Cyrillic) | Χαμηλά FP (emoji, περσικά, ταϊλανδικά) |
 | 8/12 | Percent-decode ανά %XX, όχι decodeURIComponent | Ένα χαλασμένο escape δεν κρύβει το υπόλοιπο href |
-| 8/12 | Εκτός scope: ειδοποιήσεις, Live Docs, inline comments, Jira attachments, MCP, Teamwork Graph, Bitbucket | Δεν χωράνε σε 13 μέρες (βλ. 4-schedule.md) |
+| 8/12 | Εκτός scope: ειδοποιήσεις, Live Docs, inline comments, Jira attachments, MCP, Teamwork Graph, Bitbucket | Δεν χωράνε σε 13 μέρες (βλ. schedule.md) |
 
 ## Πρόοδος
 - [x] 8/12: Spike: triggers, ανάγνωση body, αόρατοι χαρακτήρες, attachments
