@@ -1,0 +1,145 @@
+import { decodePercent } from './percent.js';
+
+const INTERNAL = ['atlassian.net'];
+const MIN_ENCODED = 16;
+const MIN_DECODED_BYTES = 12;
+
+// Lowercase TLD only, so ASP.NET or a sentence ending in a capital does not count as a domain.
+const DOMAIN =
+  /(?<![\p{L}\p{N}.@-])(https?:\/\/)?((?:[\p{L}\p{N}-]+\.)+[\p{Ll}]{2,})(?![\p{L}\p{N}-])/gu;
+const FILE_EXT = new Set(
+  'md js mjs cjs ts jsx tsx json yml yaml txt log csv pdf png jpg jpeg gif svg html css xml sh py rb go java lock zip'.split(
+    ' ',
+  ),
+);
+const URL_IN_TEXT = /https?:\/\/[^\s<>"'`]+/g;
+const MD_IMAGE = /!\[[^\]]*\]\(\s*<?(https?:\/\/[^\s)>]+)/g;
+const PLACEHOLDER = /\{[^{}]*\}|\[[^[\]]*\]|<[^<>]*>|\$\{?[A-Z_]{2,}/;
+const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
+const HEX = /^(?:[0-9a-f]{2})+$/i;
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+
+function hostOf(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    if (protocol !== 'http:' && protocol !== 'https:') return null;
+    return hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+const isInternal = (host, internal) =>
+  internal.some((d) => host === d || host.endsWith('.' + d));
+
+const related = (a, b) => a === b || a.endsWith('.' + b) || b.endsWith('.' + a);
+
+export function textHosts(text) {
+  const hosts = [];
+  for (const [, scheme, domain] of text.matchAll(DOMAIN)) {
+    const tld = domain.slice(domain.lastIndexOf('.') + 1);
+    if (!scheme && !domain.startsWith('www.') && FILE_EXT.has(tld)) continue;
+    const host = hostOf('http://' + domain);
+    if (host) hosts.push(host);
+  }
+  return hosts;
+}
+
+function trimUrl(url) {
+  let end = url.length;
+  const count = (ch) => url.slice(0, end).split(ch).length - 1;
+  for (;;) {
+    const last = url[end - 1];
+    if ('.,;:!?\'"'.includes(last)) end--;
+    else if (last === ')' && count(')') > count('(')) end--;
+    else if (last === ']' && count(']') > count('[')) end--;
+    else if (last === '}' && count('}') > count('{')) end--;
+    else break;
+  }
+  return url.slice(0, end);
+}
+
+// Encoded data that decodes to readable text; random ids such as commit hashes do not.
+export function looksEncoded(value) {
+  if (value.length < MIN_ENCODED) return false;
+  let bytes;
+  if (HEX.test(value)) bytes = Buffer.from(value, 'hex');
+  else if (BASE64.test(value)) bytes = Buffer.from(value, 'base64');
+  else return false;
+  if (bytes.length < MIN_DECODED_BYTES) return false;
+  let text;
+  try {
+    text = utf8.decode(bytes);
+  } catch {
+    return false;
+  }
+  const control = text.match(/[^\P{Cc}\t\n\r]/gu)?.length ?? 0;
+  return control / text.length < 0.1;
+}
+
+function urlParts(url) {
+  const { pathname, search } = new URL(url);
+  const path = pathname
+    .split('/')
+    .filter(Boolean)
+    .map((value) => ({ part: 'path', value: decodePercent(value) }));
+  const query = search
+    .slice(1)
+    .split('&')
+    .filter(Boolean)
+    .map((pair) => ({
+      part: 'query',
+      value: decodePercent(pair.slice(pair.indexOf('=') + 1)),
+    }));
+  return [...path, ...query];
+}
+
+function exfil(url) {
+  // Stored content cannot hold the victim's data yet, so a template slot is the tell.
+  const parts = urlParts(url);
+  const slot = parts.find(({ value }) => PLACEHOLDER.test(value));
+  if (slot) return { reason: 'placeholder', ...slot };
+  const encoded = parts.find(({ value }) => looksEncoded(value));
+  if (encoded) return { reason: 'encoded', ...encoded };
+  return null;
+}
+
+export function findLinkIssues(
+  { links = [], text = '' },
+  { internal = INTERNAL } = {},
+) {
+  const findings = [];
+
+  for (const link of links) {
+    const hrefHost = hostOf(link.href);
+    const shown = textHosts(link.text ?? '');
+    if (hrefHost && shown.length && !shown.some((h) => related(h, hrefHost))) {
+      findings.push({
+        kind: 'link-mismatch',
+        text: link.text,
+        href: link.href,
+      });
+    }
+  }
+
+  const images = [...text.matchAll(MD_IMAGE)].map(([, url]) => trimUrl(url));
+  for (const url of new Set(images)) {
+    const host = hostOf(url);
+    if (host && !isInternal(host, internal)) {
+      findings.push({ kind: 'external-image', url });
+    }
+  }
+
+  const urls = new Set([
+    ...links.map((l) => l.href).filter(Boolean),
+    ...[...text.matchAll(URL_IN_TEXT)].map(([url]) => trimUrl(url)),
+  ]);
+  for (const url of urls) {
+    const host = hostOf(url);
+    if (!host || isInternal(host, internal)) continue;
+    const hit = exfil(url);
+    if (hit) findings.push({ kind: 'exfil-url', url, ...hit });
+  }
+
+  return findings;
+}

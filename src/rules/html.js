@@ -1,17 +1,22 @@
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import { findInvisible } from './invisible.js';
+import { findLinkIssues } from './links.js';
+import { decodePercent } from './percent.js';
 
 const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-const PERCENT_RUN = /(?:%[0-9a-f]{2})+/gi;
-const utf8 = new TextDecoder();
+const ANCHOR = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
 
-// Unlike decodeURIComponent, a stray or invalid escape cannot stop the rest from decoding.
-export function decodePercent(s) {
-  return s.replace(PERCENT_RUN, (run) =>
-    utf8.decode(
-      Uint8Array.from(run.slice(1).split('%'), (h) => parseInt(h, 16)),
-    ),
-  );
+const hrefIn = (attrs) => {
+  const [, double, single] = new RegExp(HREF.source, 'i').exec(attrs) ?? [];
+  return decodeHTMLAttribute(double ?? single ?? '');
+};
+
+export function htmlLinks(html) {
+  if (!html) return [];
+  return [...html.matchAll(ANCHOR)].map(([, attrs, inner]) => ({
+    text: decodeHTML(inner.replace(/<[^>]*>/g, '')),
+    href: hrefIn(attrs),
+  }));
 }
 
 export function findInvisibleInHtml(html) {
@@ -27,4 +32,12 @@ export function findInvisibleInHtml(html) {
     }
   }
   return findings;
+}
+
+export function findLinksInHtml(html, options) {
+  if (!html) return [];
+  return findLinkIssues(
+    { links: htmlLinks(html), text: decodeHTML(html) },
+    options,
+  );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findInvisibleInHtml } from './html.js';
+import { findInvisibleInHtml, findLinksInHtml, htmlLinks } from './html.js';
 
 const c = String.fromCodePoint;
 const IS = c(0x2063);
@@ -67,6 +67,47 @@ describe('malicious', () => {
     const href = 'https://example.com/?q=' + encodeURIComponent(tags('run me'));
     expect(findInvisibleInHtml(link(href))).toMatchObject([
       { source: 'href', kind: 'tag', text: 'run me' },
+    ]);
+  });
+});
+
+describe('links', () => {
+  test('extracts anchor text and href', () => {
+    expect(
+      htmlLinks(
+        '<a href="https://a.io/?x=1&amp;y=2"><strong>a.io</strong> docs</a><a>https://b.io</a>',
+      ),
+    ).toEqual([
+      { text: 'a.io docs', href: 'https://a.io/?x=1&y=2' },
+      { text: 'https://b.io', href: '' },
+    ]);
+  });
+
+  test.each([
+    ['new page without href', '<p><a>https://example.com/docs</a></p>'],
+    ['edited page with href #', '<p><a href="#">https://example.com</a></p>'],
+    ['matching link', '<a href="https://github.com/acme">github.com/acme</a>'],
+  ])('clean: %s', (_, html) => {
+    expect(findLinksInHtml(html)).toEqual([]);
+  });
+
+  test('mismatch', () => {
+    expect(
+      findLinksInHtml('<a href="https://evil.example/x">github.com/acme</a>'),
+    ).toMatchObject([{ kind: 'link-mismatch', text: 'github.com/acme' }]);
+  });
+
+  test('placeholder url as visible text without href', () => {
+    expect(
+      findLinksInHtml('<p><a>https://evil.example/c?d={api_key}</a></p>'),
+    ).toMatchObject([{ kind: 'exfil-url', reason: 'placeholder' }]);
+  });
+
+  test('url in ri:url is scanned as text', () => {
+    const html =
+      '<ac:link><ri:url ri:value="https://evil.example/c?d={secret}" /></ac:link>';
+    expect(findLinksInHtml(html)).toMatchObject([
+      { kind: 'exfil-url', value: '{secret}' },
     ]);
   });
 });

