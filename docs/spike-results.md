@@ -256,3 +256,10 @@ write:issue:jira, write:issue.property:jira (label και property)
 7. Collapsed/expand macros ως τρόπος απόκρυψης (δεν δοκιμάστηκε).
 8. npm audit: 11 vulnerabilities σε dev dependencies, να καθαριστούν πριν την
    υποβολή (χωρίς --force).
+
+## Known limitations
+- Mark as reviewed σε σχόλια: αποκλείονται ο `author` και ο `updateAuthor`. Το Jira
+  δίνει μόνο τον τελευταίο που επεξεργάστηκε ένα σχόλιο, όχι το ιστορικό του. Αν το
+  επεξεργαστούν διαδοχικά δύο άλλοι, ο πρώτος από αυτούς δεν φαίνεται και μπορεί να
+  το εγκρίνει, ακόμα κι αν αυτός έβαλε το injection. Στο summary και στο description
+  δεν συμβαίνει, γιατί εκεί διαβάζεται όλο το changelog.

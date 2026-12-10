@@ -2,7 +2,6 @@
 // document goes into `quote`, which the panel shows as plain text only.
 const MAX_FINDINGS = 20;
 
-const RANK = { high: 0, medium: 1, low: 2 };
 const TITLES = {
   tag: 'Hidden message in invisible characters',
   bidi: 'Characters that reverse the text direction',
@@ -32,7 +31,10 @@ const percent = (confidence) => `${Math.round(confidence * 100)}%`;
 function aiCheck(result) {
   if (!result) return null;
   const { verdict, confidence, blocked, blockedReason, skipped } = result;
-  if (blocked) return `AI check: blocked by moderation (${blockedReason})`;
+  if (blocked) {
+    const known = blockedReason && blockedReason !== 'unknown';
+    return `AI check: blocked by moderation${known ? ` (${blockedReason})` : ''}`;
+  }
   if (skipped) return `AI check: not done, ${SKIPPED[skipped] ?? 'error'}`;
   if (verdict === 'unsure') return 'AI check: no clear answer';
   return `AI check: ${verdict}, ${percent(confidence)} confidence`;
@@ -73,33 +75,52 @@ function nameOf(source) {
   return 'Summary and description';
 }
 
-const worst = ({ findings }) => RANK[findings[0].severity];
+const order = ({ review, counts }) => (review ? 2 : 0) + (counts.high ? 0 : 1);
 
-// Findings are stored worst first, and sources are shown the same way.
-export function viewItem({ summary, sources }) {
+// Picks the findings of some levels, grouped by source, up to MAX_FINDINGS.
+function group(sources, levels) {
   let room = MAX_FINDINGS;
   const shown = [];
-  for (const source of sources
-    .filter(({ findings }) => findings.length)
-    .toSorted((a, b) => worst(a) - worst(b))) {
-    const findings = source.findings.slice(0, room);
-    if (!findings.length) break;
-    room -= findings.length;
+  for (const { source, hash, review, findings } of sources) {
+    const picked = findings
+      .filter(({ severity }) => levels.includes(severity))
+      .slice(0, room);
+    if (!picked.length) continue;
+    room -= picked.length;
     shown.push({
-      id: source.source,
-      name: nameOf(source.source),
-      review: source.review,
-      findings: findings.map(viewFinding),
+      id: source,
+      hash,
+      name: nameOf(source),
+      review,
+      findings: picked.map(viewFinding),
     });
   }
   const total = sources
-    .flatMap(({ counts }) => Object.values(counts))
+    .flatMap(({ counts }) => levels.map((level) => counts[level]))
     .reduce((sum, n) => sum + n, 0);
+  return { sources: shown, total, more: total - (MAX_FINDINGS - room) };
+}
+
+export function severityOf({ summary, sources }) {
+  if (!sources.length) return 'unknown';
+  return summary.reviewed ? 'reviewed' : summary.severity;
+}
+
+// Unreviewed sources come first, so what waits for a review is always in view.
+export function viewItem(item) {
+  const sources = item.sources.toSorted((a, b) => order(a) - order(b));
+  const flagged = group(sources, ['high', 'medium']);
   return {
-    severity: sources.length ? summary.severity : 'unknown',
+    severity: severityOf(item),
     checked: sources.length,
-    sources: shown,
-    more: total - (MAX_FINDINGS - room),
+    flagged,
+    low: group(sources, ['low']),
+    // Sent back with a review, to prove which content was on screen.
+    seen: Object.fromEntries(
+      flagged.sources
+        .filter(({ review }) => !review)
+        .map(({ id, hash }) => [id, hash]),
+    ),
   };
 }
 
@@ -108,8 +129,8 @@ const LOZENGES = {
   medium: { label: 'Medium risk', type: 'moved' },
   low: { label: 'Low risk', type: 'default' },
   none: { label: 'No known risks', type: 'success' },
+  reviewed: { label: 'Reviewed', type: 'success' },
   unknown: { label: 'Not checked', type: 'default' },
 };
 
-export const lozengeOf = ({ summary, sources }) =>
-  LOZENGES[sources.length ? summary.severity : 'unknown'];
+export const lozengeOf = (item) => LOZENGES[severityOf(item)];

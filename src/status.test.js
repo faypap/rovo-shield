@@ -21,7 +21,7 @@ const summary = (severity, extra) => ({
   severity,
   counts: { high: 0, medium: 0, low: 0, [severity]: 1 },
   sources: 1,
-  reviewed: 0,
+  reviewed: false,
   ...extra,
 });
 const NONE = { severity: 'none', counts: { high: 0, medium: 0, low: 0 } };
@@ -67,7 +67,7 @@ describe('publishStatus', () => {
                 high: 1,
                 medium: 0,
                 low: 0,
-                reviewed: 0,
+                reviewed: false,
               },
             },
           ],
@@ -84,15 +84,15 @@ describe('publishStatus', () => {
 
   test.each([
     ['low', summary('low')],
-    ['clean', { ...NONE, reviewed: 0 }],
+    ['clean', { ...NONE, reviewed: false }],
   ])('an issue that was never flagged is left alone: %s', async (_, value) => {
     expect(await publish(value)).toBe(false);
     expect(requestJira).not.toHaveBeenCalled();
   });
 
   test.each([
-    ['fixed', 0],
-    ['reviewed', 1],
+    ['fixed', false],
+    ['reviewed', true],
   ])('the label goes away when the text is %s', async (_, reviewed) => {
     await publish(summary('high'));
     await publish({ ...NONE, reviewed });
@@ -107,7 +107,7 @@ describe('publishStatus', () => {
     expect(await publish(summary('high'))).toBe(true);
     expect(calls()[1]).toEqual([
       '/rest/api/3/issue/10023/properties/rovoShield',
-      { severity: 'high', high: 1, medium: 0, low: 0, reviewed: 0 },
+      { severity: 'high', high: 1, medium: 0, low: 0, reviewed: false },
     ]);
   });
 

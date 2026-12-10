@@ -65,17 +65,21 @@ export function toRecord({ source, version, segments, findings }, now) {
   };
 }
 
-// Reviewed sources no longer count towards the severity of the item.
+export const isFlagged = ({ counts }) => counts.high + counts.medium > 0;
+
+// Reviewed sources no longer count towards the severity of the item. The item is
+// reviewed when every flagged source is.
 export function summarize(sources) {
   const counts = { high: 0, medium: 0, low: 0 };
   for (const { review, counts: own } of sources) {
     if (review) continue;
     for (const level of Object.keys(counts)) counts[level] += own[level];
   }
+  const flagged = sources.filter(isFlagged);
   return {
     severity: Object.keys(counts).find((level) => counts[level]) ?? 'none',
     counts,
     sources: sources.length,
-    reviewed: sources.filter(({ review }) => review).length,
+    reviewed: flagged.length > 0 && flagged.every(({ review }) => review),
   };
 }

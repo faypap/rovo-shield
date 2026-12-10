@@ -39,8 +39,8 @@ async function write(id, { flagged, property }) {
 // The label and property are for search only: whoever can edit the issue can change
 // them, so nothing may read them back as the truth.
 // Writing only a changed status also ends any loop with our own issue events.
-export async function publishStatus(ref, changed) {
-  const { summary } = await readItem(ref, changed);
+export async function publishStatus(ref, changed, reviews) {
+  const { summary } = await readItem(ref, changed, reviews);
   const status = statusOf(summary);
   const key = `status:${ref.product}:${ref.item}`;
   // Kept as a string, so the order of keys cannot make equal statuses look different.

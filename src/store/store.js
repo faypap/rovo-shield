@@ -46,13 +46,17 @@ export async function removeSource(ref, source) {
 }
 
 // The docs do not promise that a query sees a write that was just made. `changed` maps
-// the sources this invocation wrote to their new record, or to null when removed.
-export async function readItem(ref, changed = new Map()) {
+// the sources this invocation wrote to their new record, or to null when removed, and
+// `reviewed` maps them to their new review.
+export async function readItem(ref, changed = new Map(), reviewed = new Map()) {
   const [scans, reviews] = await Promise.all([
     readAll(prefix('scan', ref)),
     readAll(prefix('review', ref)),
   ]);
-  const bySource = new Map(reviews.map((review) => [review.source, review]));
+  const bySource = new Map([
+    ...reviews.map((review) => [review.source, review]),
+    ...reviewed,
+  ]);
   const current = new Map(scans.map((scan) => [scan.source, scan]));
   for (const [source, record] of changed) {
     if (record) current.set(source, record);
@@ -64,7 +68,9 @@ export async function readItem(ref, changed = new Map()) {
     const valid = review?.hash === scan.hash;
     return {
       ...scan,
-      review: valid ? { by: review.by, at: review.at } : null,
+      review: valid
+        ? { reviewedBy: review.reviewedBy, reviewedAt: review.reviewedAt }
+        : null,
     };
   });
   return { summary: summarize(sources), sources };
@@ -72,18 +78,21 @@ export async function readItem(ref, changed = new Map()) {
 
 // `hash` is the one the reviewer had on screen. If the content changed since then,
 // nothing is saved. The caller checks that the user may review this item.
+// The review has its own key: written into the scan record, it could overwrite a scan
+// that finished in between and bring old content back.
 export async function markReviewed(
   ref,
-  { source, hash, by },
+  { source, hash, reviewedBy },
   now = new Date(),
 ) {
   const scan = await kvs.get(scanKey(ref, source));
-  if (!scan || scan.hash !== hash) return false;
-  await kvs.set(reviewKey(ref, source), {
+  if (!scan || scan.hash !== hash) return null;
+  const review = {
     source,
     hash,
-    by,
-    at: now.toISOString(),
-  });
-  return true;
+    reviewedBy,
+    reviewedAt: now.toISOString(),
+  };
+  await kvs.set(reviewKey(ref, source), review);
+  return review;
 }

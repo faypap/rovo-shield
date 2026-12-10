@@ -61,10 +61,10 @@ describe.each([
   ['confluence', '458753'],
 ])('%s', (product, item) => {
   const ref = { product, item };
-  const review = async (source, by = 'user-1') => {
+  const review = async (source, reviewedBy = 'user-1') => {
     const { sources } = await readItem(ref);
     const { hash } = sources.find((s) => s.source === source);
-    return markReviewed(ref, { source, hash, by });
+    return markReviewed(ref, { source, hash, reviewedBy });
   };
 
   test('a clean comment keeps the findings of the body', async () => {
@@ -75,7 +75,7 @@ describe.each([
       severity: 'high',
       counts: { high: 1, medium: 0, low: 1 },
       sources: 3,
-      reviewed: 0,
+      reviewed: false,
     });
   });
 
@@ -98,11 +98,32 @@ describe.each([
   test('a review takes only its source out of the summary', async () => {
     await saveScan(ref, scan('body', 'bad', [finding('high')]));
     await saveScan(ref, scan('comment:1', 'bad', [finding('medium')]));
-    expect(await review('body')).toBe(true);
+    expect(await review('body')).toMatchObject({ source: 'body' });
     const { summary, sources } = await readItem(ref);
-    expect(summary).toMatchObject({ severity: 'medium', reviewed: 1 });
-    expect(sources[0].review).toMatchObject({ by: 'user-1' });
+    expect(summary).toMatchObject({ severity: 'medium', reviewed: false });
+    expect(sources[0].review).toEqual({
+      reviewedBy: 'user-1',
+      reviewedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+    });
     expect(sources[1].review).toBeNull();
+  });
+
+  test('reviewed only when every flagged source is, low ones do not count', async () => {
+    await saveScan(ref, scan('body', 'bad', [finding('high')]));
+    await saveScan(ref, scan('comment:1', 'bad', [finding('medium')]));
+    await saveScan(ref, scan('comment:2', 'hm', [finding('low')]));
+    await review('body');
+    expect((await readItem(ref)).summary.reviewed).toBe(false);
+    await review('comment:1');
+    expect((await readItem(ref)).summary).toMatchObject({
+      severity: 'low',
+      reviewed: true,
+    });
+  });
+
+  test('nothing flagged is not reviewed', async () => {
+    await saveScan(ref, scan('body', 'ok'));
+    expect((await readItem(ref)).summary.reviewed).toBe(false);
   });
 
   test('a review survives a new scan of the same text', async () => {
@@ -111,7 +132,7 @@ describe.each([
     await saveScan(ref, scan('body', 'bad', [finding('high')], 2));
     expect((await readItem(ref)).summary).toMatchObject({
       severity: 'none',
-      reviewed: 1,
+      reviewed: true,
     });
   });
 
@@ -120,7 +141,7 @@ describe.each([
     await review('body');
     await saveScan(ref, scan('body', 'worse', [finding('high')], 2));
     const { summary, sources } = await readItem(ref);
-    expect(summary).toMatchObject({ severity: 'high', reviewed: 0 });
+    expect(summary).toMatchObject({ severity: 'high', reviewed: false });
     expect(sources[0].review).toBeNull();
   });
 
@@ -128,14 +149,18 @@ describe.each([
     await saveScan(ref, scan('body', 'bad', [finding('high')], 1));
     const { hash } = (await readItem(ref)).sources[0];
     await saveScan(ref, scan('body', 'worse', [finding('high')], 2));
-    const request = { source: 'body', hash, by: 'user-1' };
-    expect(await markReviewed(ref, request)).toBe(false);
-    expect((await readItem(ref)).summary.reviewed).toBe(0);
+    const request = { source: 'body', hash, reviewedBy: 'user-1' };
+    expect(await markReviewed(ref, request)).toBeNull();
+    expect((await readItem(ref)).summary.reviewed).toBe(false);
   });
 
   test('an unknown source cannot be reviewed', async () => {
-    const request = { source: 'comment:9', hash: undefined, by: 'user-1' };
-    expect(await markReviewed(ref, request)).toBe(false);
+    const request = {
+      source: 'comment:9',
+      hash: undefined,
+      reviewedBy: 'user-1',
+    };
+    expect(await markReviewed(ref, request)).toBeNull();
   });
 
   test('a deleted comment leaves the summary', async () => {
