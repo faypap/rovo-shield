@@ -87,8 +87,9 @@ function rulesFor({ text = '', href, style, hidden }, internal) {
   ];
 }
 
-export function scanSegments(segments, { internal = [] } = {}) {
-  const findings = [];
+// Entries keep the segment and collapsed region of each finding for the classifier.
+export function scanEntries(segments, { internal = [] } = {}) {
+  const entries = [];
   const seen = new Set();
   let region = null;
 
@@ -108,21 +109,27 @@ export function scanSegments(segments, { internal = [] } = {}) {
       const severity = finding.severity ?? SEVERITY[finding.kind];
       if (region && !region.reported && severity !== 'low') {
         region.reported = true;
-        findings.push({
-          where: region.where,
-          hidden: region.hidden,
-          severity: SEVERITY.collapsed,
-          kind: 'collapsed',
-          text: region.text,
+        entries.push({
+          segment,
+          region,
+          finding: {
+            where: region.where,
+            hidden: region.hidden,
+            severity: SEVERITY.collapsed,
+            kind: 'collapsed',
+            text: region.text,
+          },
         });
       }
-      findings.push({
-        where,
-        ...(hidden && { hidden }),
-        ...finding,
-        severity,
+      entries.push({
+        segment,
+        region,
+        finding: { where, ...(hidden && { hidden }), ...finding, severity },
       });
     }
   }
-  return findings;
+  return entries;
 }
+
+export const scanSegments = (segments, options) =>
+  scanEntries(segments, options).map(({ finding }) => finding);

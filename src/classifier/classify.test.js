@@ -123,15 +123,13 @@ test('other errors are not marked as blocked', async () => {
   expect(await classify(text)).not.toHaveProperty('blocked');
 });
 
-test('raw reply and error messages only with debug', async () => {
+test('raw reply and error messages are left out', async () => {
   const leak = 'attacker text';
   chat.mockResolvedValue(reply(leak));
   expect(JSON.stringify(await classify(text))).not.toContain(leak);
-  expect((await classify(text, { debug: true })).raw).toBe(leak);
 
   chat.mockRejectedValue(new Error(leak));
   expect(JSON.stringify(await classify(text))).not.toContain(leak);
-  expect((await classify(text, { debug: true })).error.message).toBe(leak);
 });
 
 test('a call that hangs is unsure', async () => {

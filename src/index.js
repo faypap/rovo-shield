@@ -1,16 +1,23 @@
 import api, { route } from '@forge/api';
+import { reviewFindings } from './classifier/review.js';
 import { ownSite } from './rules/links.js';
-import { scanSegments } from './rules/scan.js';
+import { scanEntries } from './rules/scan.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
-import { runLlmSpike } from './spike/llm.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
+// The classifier's excerpt and explanation can quote the attacker, so they stay out.
+const UNLOGGED = new Set(['excerpt', 'explanation']);
 const report = (source, id, details) =>
-  console.log(JSON.stringify({ source, id, ...details }));
+  console.log(
+    JSON.stringify({ source, id, ...details }, (key, value) =>
+      UNLOGGED.has(key) ? undefined : value,
+    ),
+  );
 
-const scan = (segments, internal) => scanSegments(segments, { internal });
+const scan = (segments, internal) =>
+  reviewFindings(scanEntries(segments, { internal }));
 
 async function confluence(path) {
   const res = await api.asApp().requestConfluence(path);
@@ -27,7 +34,7 @@ async function scanPage(id) {
     { text: data.title ?? '', where: 'confluence:title' },
     ...storageSegments(data.body?.storage?.value),
   ];
-  return { internal, findings: scan(segments, internal) };
+  return { internal, findings: await scan(segments, internal) };
 }
 
 async function scanComment(id) {
@@ -36,7 +43,7 @@ async function scanComment(id) {
   );
   const internal = ownSite(data._links?.base);
   const segments = storageSegments(data.body?.storage?.value);
-  return { internal, findings: scan(segments, internal) };
+  return { internal, findings: await scan(segments, internal) };
 }
 
 async function scanAttachment(id) {
@@ -56,7 +63,7 @@ async function scanAttachment(id) {
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   const segments = [{ text: await res.text(), where: 'attachment:text' }];
-  return { internal, findings: scan(segments, internal) };
+  return { internal, findings: await scan(segments, internal) };
 }
 
 const scanners = {
@@ -107,11 +114,8 @@ export async function onJira(event) {
     // Agents read the summary as context too, often before the description.
     report('jira:issue', key, {
       internal,
-      findings: scan(issueSegments(fields), internal),
+      findings: await scan(issueSegments(fields), internal),
     });
-    if (!event.comment && fields.summary?.startsWith('[llm-spike]')) {
-      await runLlmSpike();
-    }
   } catch (e) {
     report('jira:issue', key, { error: e.message });
   }
@@ -119,7 +123,7 @@ export async function onJira(event) {
   if (event.comment) {
     report('jira:comment', event.comment.id, {
       internal,
-      findings: scan(adfSegments(event.comment.body), internal),
+      findings: await scan(adfSegments(event.comment.body), internal),
     });
   }
 }

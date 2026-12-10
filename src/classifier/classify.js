@@ -30,8 +30,8 @@ const blockedReason = (message) =>
   message?.match(/prompt disallowed: ([\w /-]{1,60})$/)?.[1] ?? 'unknown';
 
 // Never throws. Without a call the result has `skipped` and only the rules count.
-// The raw reply and error messages can quote the attacker, so they need `debug`.
-export async function classify(text, { debug = false } = {}) {
+// The raw reply and error messages can quote the attacker, so they are left out.
+export async function classify(text) {
   // Cutting the text would let padding hide an attack behind a benign verdict.
   if (text.length > MAX_INPUT) {
     return { ...unsure('too long'), skipped: 'too long' };
@@ -45,11 +45,7 @@ export async function classify(text, { debug = false } = {}) {
     return {
       ...unsure('quota error'),
       skipped: 'quota error',
-      error: {
-        name: e.name,
-        code: e.code,
-        ...(debug && { message: e.message }),
-      },
+      error: { name: e.name, code: e.code },
     };
   }
 
@@ -69,7 +65,6 @@ export async function classify(text, { debug = false } = {}) {
       ms: Date.now() - started,
       usage: res.usage,
       finish: choice?.finish_reason,
-      ...(debug && { raw }),
     };
   } catch (e) {
     const { name, message, code, status } = e;
@@ -82,7 +77,7 @@ export async function classify(text, { debug = false } = {}) {
         blockedReason: blockedReason(message),
       }),
       ms: Date.now() - started,
-      error: { name, code, status, ...(debug && { message }) },
+      error: { name, code, status },
     };
   }
 }
