@@ -1,10 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { chat } from '@forge/llm';
-import { buildMessages } from './prompt.js';
+import { buildMessages, MODEL } from './prompt.js';
 import { claimCall } from './quota.js';
 import { parseVerdict, unsure } from './verdict.js';
 
-const MODEL = 'claude-haiku-5-5';
 const MAX_INPUT = 20_000;
 const TIMEOUT_MS = 15_000;
 const BLOCKED = 'FORGE_LLMS_MODEL_PROMPT_DISALLOWED';

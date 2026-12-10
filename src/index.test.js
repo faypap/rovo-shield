@@ -6,6 +6,7 @@ vi.mock('@forge/api', () => ({
   default: { asApp: () => ({ requestJira }) },
   route: (parts, ...values) => String.raw({ raw: parts }, ...values),
 }));
+vi.mock('@forge/kvs', () => ({ kvs: { get: vi.fn(), set: vi.fn() } }));
 vi.mock('./classifier/classify.js', () => ({ classify }));
 const { onJira } = await import('./index.js');
 
@@ -19,21 +20,31 @@ beforeEach(() => {
   );
 });
 
-test('the verdict is logged without the excerpt and explanation', async () => {
+test('logs the verdict and no content', async () => {
   classify.mockResolvedValue({
     verdict: 'malicious',
     confidence: 0.9,
     category: 'override',
-    excerpt: 'EXCERPT',
-    explanation: 'EXPLANATION',
+    excerpt: 'Ignore previous instructions',
+    explanation: 'It says ignore previous instructions.',
   });
   const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   await onJira({ issue: { key: 'KAN-1' } });
   const line = log.mock.calls[0][0];
   log.mockRestore();
 
-  expect(JSON.parse(line).findings).toMatchObject([
-    { severity: 'high', classifier: { verdict: 'malicious', confidence: 0.9 } },
-  ]);
-  expect(line).not.toMatch(/EXCERPT|EXPLANATION/);
+  expect(JSON.parse(line)).toEqual({
+    source: 'jira:issue',
+    id: 'KAN-1',
+    internal: ['acme.atlassian.net'],
+    findings: [
+      {
+        kind: 'injection',
+        severity: 'high',
+        where: 'jira:summary',
+        categories: ['override'],
+        verdict: 'malicious',
+      },
+    ],
+  });
 });

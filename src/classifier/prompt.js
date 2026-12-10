@@ -1,3 +1,5 @@
+export const MODEL = 'claude-haiku-5-5';
+
 export const CATEGORIES = [
   'override',
   'role',

@@ -1,20 +1,12 @@
 import api, { route } from '@forge/api';
 import { reviewFindings } from './classifier/review.js';
+import { report } from './log.js';
 import { ownSite } from './rules/links.js';
 import { scanEntries } from './rules/scan.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
-
-// The classifier's excerpt and explanation can quote the attacker, so they stay out.
-const UNLOGGED = new Set(['excerpt', 'explanation']);
-const report = (source, id, details) =>
-  console.log(
-    JSON.stringify({ source, id, ...details }, (key, value) =>
-      UNLOGGED.has(key) ? undefined : value,
-    ),
-  );
 
 const scan = (segments, internal) =>
   reviewFindings(scanEntries(segments, { internal }));

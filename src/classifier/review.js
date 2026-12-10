@@ -1,8 +1,15 @@
+import { readVerdict, saveVerdict } from './cache.js';
 import { classify } from './classify.js';
 
 const MIN_CONFIDENCE = 0.8;
 // One document full of ambiguous text must not use up the installation's daily limit.
 const MAX_CALLS = 5;
+const MAX_LOOKUPS = 25;
+const OVER_LIMIT = {
+  verdict: 'unsure',
+  confidence: 0,
+  skipped: 'document limit',
+};
 
 // The model tends to drop invisible characters, and then its excerpt is not verbatim.
 const visible = (text) => text.replace(/\p{Cf}/gu, '');
@@ -30,32 +37,40 @@ function dropClearedRegions(entries) {
   );
 }
 
+async function judge(text, ask) {
+  const result = await ask(text);
+  await saveVerdict(text, result);
+  return result;
+}
+
+// Known texts cost nothing, so only new ones count towards MAX_CALLS. A document over
+// the limit gets the rest judged the next time it is scanned.
+async function judgeAll(texts, ask) {
+  const known = await Promise.all(texts.slice(0, MAX_LOOKUPS).map(readVerdict));
+  let calls = 0;
+  const results = texts.map((text, i) => {
+    if (known[i]) return { ...known[i], cached: true };
+    if (i >= MAX_LOOKUPS || calls >= MAX_CALLS) return OVER_LIMIT;
+    calls++;
+    return judge(text, ask);
+  });
+  return new Map(
+    (await Promise.all(results)).map((result, i) => [texts[i], result]),
+  );
+}
+
 // Takes scanEntries output and returns the findings. Only ambiguous ones can change.
 export async function reviewFindings(entries, ask = classify) {
-  const results = new Map();
-  for (const { segment, finding } of entries) {
-    if (!finding.ambiguous) continue;
-    const text = visible(segment.text);
-    if (results.has(text)) continue;
-    results.set(
-      text,
-      results.size < MAX_CALLS
-        ? ask(text)
-        : { verdict: 'unsure', confidence: 0, skipped: 'document limit' },
-    );
-  }
+  const ambiguous = entries.filter(({ finding }) => finding.ambiguous);
+  const texts = new Set(ambiguous.map(({ segment }) => visible(segment.text)));
+  const results = await judgeAll([...texts], ask);
 
-  const reviewed = await Promise.all(
-    entries.map(async (entry) => {
-      const { segment, finding } = entry;
-      if (!finding.ambiguous) return entry;
-      const result = await results.get(visible(segment.text));
-      const severity = severityAfter(finding.severity, result);
-      return {
-        ...entry,
-        finding: { ...finding, severity, classifier: result },
-      };
-    }),
-  );
+  const reviewed = entries.map((entry) => {
+    const { segment, finding } = entry;
+    if (!finding.ambiguous) return entry;
+    const classifier = results.get(visible(segment.text));
+    const severity = severityAfter(finding.severity, classifier);
+    return { ...entry, finding: { ...finding, severity, classifier } };
+  });
   return dropClearedRegions(reviewed).map(({ finding }) => finding);
 }
