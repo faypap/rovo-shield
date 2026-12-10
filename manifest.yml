@@ -15,6 +15,10 @@ modules:
         - avi:jira:commented:issue
       filter:
         ignoreSelf: true
+  llm:
+    - key: shield-llm
+      model:
+        - claude
   function:
     - key: onConfluence
       handler: index.onConfluence
@@ -34,3 +38,4 @@ permissions:
     - read:comment:confluence
     - read:attachment:confluence
     - read:jira-work
+    - storage:app

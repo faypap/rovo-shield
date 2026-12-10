@@ -3,6 +3,7 @@ import { ownSite } from './rules/links.js';
 import { scanSegments } from './rules/scan.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
+import { runLlmSpike } from './spike/llm.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
@@ -108,6 +109,9 @@ export async function onJira(event) {
       internal,
       findings: scan(issueSegments(fields), internal),
     });
+    if (!event.comment && fields.summary?.startsWith('[llm-spike]')) {
+      await runLlmSpike();
+    }
   } catch (e) {
     report('jira:issue', key, { error: e.message });
   }
