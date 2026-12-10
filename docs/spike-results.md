@@ -197,6 +197,25 @@ Latency και κόστος (10 κλήσεις που απάντησαν, κεί
 Ανοιχτά: αν χρεώνονται τα μπλοκαρισμένα prompts, αν υπάρχει εξαίρεση για security
 apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστολή του app (δεν βρέθηκαν στα docs).
 
+## Κοινή εγκατάσταση Jira + Confluence (10/12/2026)
+- Χωρίς `app.compatibility` το app εγκαθίσταται χωριστά σε κάθε προϊόν, και κάθε
+  εγκατάσταση έχει δικό της KVS. Η κονσόλα έδειχνε μόνο τα κλειδιά του Jira.
+- Λύση: `app.compatibility` με jira required: true και confluence required: false.
+  Ακριβώς ένα required προϊόν. https://developer.atlassian.com/platform/forge/app-compatibility/
+- Σειρά: uninstall από το Confluence, deploy, install στο Confluence. Η εγκατάσταση
+  του Jira και τα δεδομένα της έμειναν. Τα δεδομένα του Confluence χάθηκαν.
+- Επιβεβαιώθηκε: το `forge install list` δείχνει μία εγκατάσταση με Jira (required)
+  και Confluence. Κείμενο που κρίθηκε στο Jira (KAN-24, χωρίς cached) βγήκε
+  cached: true σε σελίδα του Confluence (2523137). Άρα το KVS είναι κοινό και τα
+  events του Confluence έρχονται κανονικά.
+- Το ημερήσιο όριο κλήσεων LLM και το cache είναι πλέον κοινά για τα δύο προϊόντα.
+- Περιορισμοί από τα docs: χωρίς Jira δεν γίνεται εγκατάσταση. Το required αλλάζει
+  μόνο αν δεν υπάρχει καμία εγκατάσταση. Στο Marketplace τέτοια apps μπαίνουν μόνο ως
+  επί πληρωμή (δεν μας αφορά όσο δίνουμε installation link).
+- Installation link: η κονσόλα το δίνει μόνο μετά από production deploy και αλλαγή του
+  distribution status σε Sharing. Αν υπάρχει περιορισμός για apps με δύο προϊόντα δεν
+  το βρήκαμε στα docs, ανοιχτό.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
@@ -209,6 +228,8 @@ read:jira-work, storage:app (KVS, μετρητής κλήσεων LLM)
    κρατά το Runs on Atlassian. Το spike δουλεύει (~2s, ~$0.0007 ανά
    σύντομη κλήση). Μένει το moderation, που μπλοκάρει απρόβλεπτα κακόβουλα κείμενα.
 2. Εξαγωγή κειμένου από συμπιεσμένα PDF μέσα στα όρια μνήμης και χρόνου του Forge.
+   Εξίσου σημαντικό: installation link για app με κοινή εγκατάσταση (δεν
+   δοκιμάστηκε, θέλει production deploy). Το χρειαζόμαστε για τους κριτές.
 3. Live Docs: στέλνουν κάποιο event;
 4. Inline comments: /wiki/api/v2/inline-comments/{id} (δεν δοκιμάστηκε).
 5. Attachments στο Jira (δεν δοκιμάστηκε).
