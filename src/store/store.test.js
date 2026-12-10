@@ -91,7 +91,7 @@ describe.each([
 
   test('a slow scan of an older version is dropped', async () => {
     await saveScan(ref, scan('body', 'bad', [finding('high')], 2));
-    expect(await saveScan(ref, scan('body', 'good', [], 1))).toBe(false);
+    expect(await saveScan(ref, scan('body', 'good', [], 1))).toBeNull();
     expect((await readItem(ref)).summary.severity).toBe('high');
   });
 
@@ -143,6 +143,21 @@ describe.each([
     await review('comment:1');
     await removeSource(ref, 'comment:1');
     expect(data.size).toBe(0);
+  });
+});
+
+test('what was just written wins over a query that does not see it yet', async () => {
+  const ref = { product: 'jira', item: '10' };
+  await saveScan(ref, scan('comment:1', 'bad', [finding('high')]));
+  const body = await saveScan(ref, scan('body', 'bad', [finding('medium')]));
+  data.delete('scan:jira:10:body');
+  const changed = new Map([
+    ['body', body],
+    ['comment:1', null],
+  ]);
+  expect((await readItem(ref, changed)).summary).toMatchObject({
+    severity: 'medium',
+    sources: 1,
   });
 });
 

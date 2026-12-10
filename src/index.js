@@ -5,15 +5,22 @@ import { ownSite } from './rules/links.js';
 import { scanEntries } from './rules/scan.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
+import { publishStatus } from './status.js';
 import { removeSource, saveScan } from './store/store.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 // A storage error must not hide the findings from the logs.
-async function scan(ref, { source, version, segments, internal }) {
+async function scan(ref, { source, version, segments, internal }, changed) {
   const findings = await reviewFindings(scanEntries(segments, { internal }));
   try {
-    await saveScan(ref, { source, version, segments, findings });
+    const record = await saveScan(ref, {
+      source,
+      version,
+      segments,
+      findings,
+    });
+    if (record) changed?.set(source, record);
   } catch (e) {
     report(`${ref.product}:store`, ref.item, { error: e.message });
   }
@@ -117,17 +124,30 @@ async function jiraSite() {
 
 const timeOf = (date) => Date.parse(date) || 0;
 
+async function publish(ref, key, changed) {
+  try {
+    await publishStatus(ref, changed);
+  } catch (e) {
+    report('jira:status', key, { error: e.message });
+  }
+}
+
 export async function onJira(event) {
+  // The manifest filter drops these already; publishStatus is the last defence.
+  if (event.selfGenerated) return;
   const { issue, comment } = event;
   const key = issue?.key;
   const ref = { product: 'jira', item: issue?.id };
+  const changed = new Map();
 
   if (event.eventType === 'avi:jira:deleted:comment') {
     try {
       await removeSource(ref, `comment:${comment.id}`);
+      changed.set(`comment:${comment.id}`, null);
     } catch (e) {
       report('jira:store', key, { error: e.message });
     }
+    await publish(ref, key, changed);
     return;
   }
 
@@ -147,24 +167,34 @@ export async function onJira(event) {
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
     const { fields } = await res.json();
     // Agents read the summary as context too, often before the description.
-    const result = await scan(ref, {
-      source: 'body',
-      version: timeOf(fields.updated),
-      segments: issueSegments(fields),
-      internal,
-    });
+    const result = await scan(
+      ref,
+      {
+        source: 'body',
+        version: timeOf(fields.updated),
+        segments: issueSegments(fields),
+        internal,
+      },
+      changed,
+    );
     report('jira:issue', key, result);
   } catch (e) {
     report('jira:issue', key, { error: e.message });
   }
 
   if (comment) {
-    const result = await scan(ref, {
-      source: `comment:${comment.id}`,
-      version: timeOf(comment.updated),
-      segments: adfSegments(comment.body),
-      internal,
-    });
+    const result = await scan(
+      ref,
+      {
+        source: `comment:${comment.id}`,
+        version: timeOf(comment.updated),
+        segments: adfSegments(comment.body),
+        internal,
+      },
+      changed,
+    );
     report('jira:comment', comment.id, result);
   }
+
+  await publish(ref, key, changed);
 }

@@ -16,6 +16,8 @@ vi.mock('@forge/kvs', () => ({
   },
   WhereConditions: {},
 }));
+const publishStatus = vi.fn();
+vi.mock('./status.js', () => ({ publishStatus }));
 vi.mock('./classifier/classify.js', () => ({ classify }));
 const { onConfluence, onJira } = await import('./index.js');
 
@@ -37,6 +39,7 @@ const lines = () => log.mock.calls.map(([line]) => JSON.parse(line));
 
 beforeEach(() => {
   data.clear();
+  publishStatus.mockReset();
   log = vi.spyOn(console, 'log').mockImplementation(() => {});
   classify.mockResolvedValue({
     verdict: 'malicious',
@@ -45,6 +48,7 @@ beforeEach(() => {
     excerpt: OVERRIDE,
     explanation: 'It says ignore previous instructions.',
   });
+  requestJira.mockClear();
   requestJira.mockImplementation(async (path) =>
     path.includes('serverInfo')
       ? json({ baseUrl: 'https://acme.atlassian.net' })
@@ -99,6 +103,35 @@ test('Jira: body and comments are stored apart, under the issue id', async () =>
 
   await onJira({ eventType: 'avi:jira:deleted:comment', issue, comment });
   expect(scans()).toEqual({ 'scan:jira:10023:body': 1 });
+});
+
+test('Jira: the status is published once, with what was just stored', async () => {
+  const comment = { id: '7', body: adf('ok') };
+  await onJira({ issue, comment });
+  expect(publishStatus).toHaveBeenCalledTimes(1);
+  const [ref, changed] = publishStatus.mock.calls[0];
+  expect(ref).toEqual({ product: 'jira', item: '10023' });
+  expect([...changed.keys()]).toEqual(['body', 'comment:7']);
+
+  await onJira({ eventType: 'avi:jira:deleted:comment', issue, comment });
+  expect(publishStatus.mock.calls[1][1]).toEqual(
+    new Map([['comment:7', null]]),
+  );
+});
+
+test('Jira: our own events are ignored', async () => {
+  await onJira({ issue, selfGenerated: true });
+  expect(requestJira).not.toHaveBeenCalled();
+  expect(publishStatus).not.toHaveBeenCalled();
+});
+
+test('a failed status write is logged and the findings too', async () => {
+  publishStatus.mockRejectedValue(new Error('403'));
+  await onJira({ issue });
+  expect(lines().map(({ source }) => source)).toEqual([
+    'jira:issue',
+    'jira:status',
+  ]);
 });
 
 test('Confluence: comments and attachments are stored under their page', async () => {

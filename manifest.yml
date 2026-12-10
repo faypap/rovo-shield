@@ -17,6 +17,17 @@ modules:
         - avi:jira:deleted:comment
       filter:
         ignoreSelf: true
+  jira:entityProperty:
+    - key: rovo-shield-property
+      entityType: issue
+      propertyKey: rovoShield
+      values:
+        - path: severity
+          type: string
+          searchAlias: rovoShieldSeverity
+        - path: high
+          type: number
+          searchAlias: rovoShieldHigh
   llm:
     - key: shield-llm
       model:
@@ -45,4 +56,6 @@ permissions:
     - read:comment:confluence
     - read:attachment:confluence
     - read:jira-work
+    - write:issue:jira
+    - write:issue.property:jira
     - storage:app

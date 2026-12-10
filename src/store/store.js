@@ -30,13 +30,14 @@ async function readAll(keyPrefix) {
 }
 
 // A clean scan is saved too: it replaces old findings. A slow scan of an older version
-// must not replace a newer one, so it is dropped.
+// must not replace a newer one, so it is dropped and null is returned.
 export async function saveScan(ref, scan, now = new Date()) {
   const key = scanKey(ref, scan.source);
   const current = await kvs.get(key);
-  if (current && current.version > scan.version) return false;
-  await kvs.set(key, toRecord(scan, now));
-  return true;
+  if (current && current.version > scan.version) return null;
+  const record = toRecord(scan, now);
+  await kvs.set(key, record);
+  return record;
 }
 
 export async function removeSource(ref, source) {
@@ -44,13 +45,20 @@ export async function removeSource(ref, source) {
   await kvs.delete(reviewKey(ref, source));
 }
 
-export async function readItem(ref) {
+// The docs do not promise that a query sees a write that was just made. `changed` maps
+// the sources this invocation wrote to their new record, or to null when removed.
+export async function readItem(ref, changed = new Map()) {
   const [scans, reviews] = await Promise.all([
     readAll(prefix('scan', ref)),
     readAll(prefix('review', ref)),
   ]);
   const bySource = new Map(reviews.map((review) => [review.source, review]));
-  const sources = scans.map((scan) => {
+  const current = new Map(scans.map((scan) => [scan.source, scan]));
+  for (const [source, record] of changed) {
+    if (record) current.set(source, record);
+    else current.delete(source);
+  }
+  const sources = [...current.values()].map((scan) => {
     const review = bySource.get(scan.source);
     // A review holds only for the exact content that was reviewed.
     const valid = review?.hash === scan.hash;

@@ -216,10 +216,29 @@ apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστ�
   distribution status σε Sharing. Αν υπάρχει περιορισμός για apps με δύο προϊόντα δεν
   το βρήκαμε στα docs, ανοιχτό.
 
+## Εγγραφή στο Jira: label και property (10/12/2026)
+- Τα granular scopes `write:issue:jira` και `write:issue.property:jira` αρκούν. Δεν
+  χρειάζεται το ευρύτερο `write:jira-work`. Δοκιμή: KAN-25.
+- Label και property γράφονται μαζί με ένα PUT /rest/api/3/issue/{id} (update.labels
+  με add/remove, και properties). Τα labels των χρηστών δεν πειράζονται: μετά τη
+  διόρθωση έφυγε μόνο το `prompt-injection-risk`, το `demo` έμεινε.
+- JQL με το module `jira:entityProperty`: rovoShieldSeverity in ("high", "medium") ✅
+  Αν δουλεύει αναδρομικά για παλιά properties δεν το βρήκαμε στα docs.
+- Κανένας βρόχος από τις εγγραφές μας. Άμυνες: `ignoreSelf` στο manifest, έλεγχος
+  `selfGenerated` στον κώδικα, και δεν γράφουμε αν το αποτέλεσμα είναι ίδιο με το
+  τελευταίο. Δεν δοκιμάστηκε ποια από τις τρεις το σταμάτησε.
+- Η αλλαγή label στέλνει email στους watchers. Το notifyUsers=false θέλει δικαίωμα
+  admin, οπότε το δεχόμαστε. Γράφουμε μόνο όταν αλλάζει το αποτέλεσμα.
+- Issues που δεν είχαν ποτέ medium ή high δεν τα αγγίζουμε, άρα δεν έχουν property.
+- Όποιος κάνει edit στο issue μπορεί να αλλάξει label και property. Είναι για
+  αναζήτηση, η αλήθεια είναι στο KVS.
+- Τα νέα scopes έβγαλαν major version, θέλει `forge install --upgrade`.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
-read:jira-work, storage:app (KVS, μετρητής κλήσεων LLM)
+read:jira-work, storage:app (KVS: μετρητής κλήσεων LLM, cache, findings),
+write:issue:jira, write:issue.property:jira (label και property)
 
 Το app είναι "eligible for Runs on Atlassian" (καμία κλήση εκτός Atlassian).
 
@@ -233,7 +252,7 @@ read:jira-work, storage:app (KVS, μετρητής κλήσεων LLM)
 3. Live Docs: στέλνουν κάποιο event;
 4. Inline comments: /wiki/api/v2/inline-comments/{id} (δεν δοκιμάστηκε).
 5. Attachments στο Jira (δεν δοκιμάστηκε).
-6. Εγγραφή: labels, δημιουργία issues, UI panels (δεν δοκιμάστηκε).
+6. Εγγραφή: labels ✅. Δημιουργία issues και UI panels δεν δοκιμάστηκαν.
 7. Collapsed/expand macros ως τρόπος απόκρυψης (δεν δοκιμάστηκε).
 8. npm audit: 11 vulnerabilities σε dev dependencies, να καθαριστούν πριν την
    υποβολή (χωρίς --force).
