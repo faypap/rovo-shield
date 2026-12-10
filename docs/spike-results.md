@@ -103,7 +103,35 @@
   μπλοκάρονται. https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api/
   Πιθανό πρόβλημα για εμάς: στέλνουμε σκόπιμα κακόβουλο κείμενο.
 
+### Billing (έρευνα στα docs, 10/12/2026)
+- Η χρέωση γίνεται ανά Developer Space: ένα μηνιαίο τιμολόγιο για όλα τα apps του.
+  Το app πρέπει να ανήκει σε Developer Space. Ο πρώτος admin του space γίνεται και
+  billing admin. https://developer.atlassian.com/platform/forge/developer-space/create-developer-space/
+- Κάρτα: Developer Space > Settings > Go to Billing Console > billing account >
+  Payment methods > Add payment method. Κάρτα, PayPal ή ACH, ανάλογα με τη χώρα.
+  Μόνο billing admin. https://developer.atlassian.com/platform/forge/developer-space/billing-for-developer-spaces/
+- Τιμολόγιο και αυτόματη χρέωση την 1η κάθε μήνα για τον προηγούμενο.
+- Χωρίς έγκυρη κάρτα, πάνω από το δωρεάν όριο: 14 μέρες με ως 5 προσπάθειες
+  χρέωσης, μετά μπλοκάρονται ΟΛΑ τα apps του space. Αν αποτύχει υπάρχουσα κάρτα:
+  21 μέρες. Για τα LLM το δωρεάν όριο είναι 0, άρα (συμπέρασμα δικό μας) αυτό
+  ισχύει από την πρώτη κλήση.
+- Χρεώνεται και το development environment. https://developer.atlassian.com/platform/forge/forge-platform-pricing/
+- Όριο δαπάνης (hard cap ή budget): ΔΕΝ βρέθηκε στα docs. Υπάρχουν μόνο αυτόματα
+  email στο 50/75/90/100% της χρήσης, σε contributors και billing admins.
+  https://developer.atlassian.com/platform/forge/usage-alerts/
+  → Το όριο των $5 πρέπει να το επιβάλλει ο κώδικάς μας (ημερήσιο όριο κλήσεων).
+- Παρακολούθηση: developer console > app > Usage and costs, φίλτρα environment,
+  ημερομηνία, site. Ανανέωση μία φορά τη μέρα, 12:00 UTC, άρα δεν προλαβαίνει
+  απότομη αύξηση. https://developer.atlassian.com/platform/forge/monitor-usage-metrics/
+  Για LLM υπάρχει ανάλυση ανά μοντέλο. https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/
+- Δωρεάν ανά app και μήνα: functions 200.000 GB-seconds, KVS 0,1 GB reads και
+  0,1 GB writes, logs 1 GB. https://developer.atlassian.com/platform/forge/forge-platform-pricing/
+
 ### Ανοιχτά (δεν βρέθηκαν στα docs)
+- Αν οι κλήσεις LLM ή το deploy με module `llm` δουλεύουν χωρίς κάρτα.
+- Αν τα email ειδοποίησης δουλεύουν για LLM, αφού το δωρεάν όριο είναι 0.
+- Ελάχιστη χρέωση, ΦΠΑ, νόμισμα εκτός USD.
+- Credits, trial ή εξαίρεση για Codegeist (δεν αναφέρονται στις σελίδες billing).
 - EAP / preview / GA και διαθεσιμότητα ανά region.
 - Αν υπάρχει ρύθμιση "AI enabled" στο site και τι γίνεται αν το AI είναι κλειστό.
 - Default μοντέλο (δίνουμε πάντα ρητά `claude-haiku-5-5`).
