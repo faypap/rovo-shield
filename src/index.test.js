@@ -17,6 +17,12 @@ vi.mock('@forge/kvs', () => ({
   WhereConditions: {},
 }));
 const publishStatus = vi.fn();
+vi.mock('@forge/resolver', () => ({
+  default: class {
+    define() {}
+    getDefinitions() {}
+  },
+}));
 vi.mock('./status.js', () => ({ publishStatus }));
 vi.mock('./classifier/classify.js', () => ({ classify }));
 const { onConfluence, onJira } = await import('./index.js');

@@ -8,6 +8,8 @@ import { storageSegments } from './segments/storage.js';
 import { publishStatus } from './status.js';
 import { removeSource, saveScan } from './store/store.js';
 
+export { onPanel, onPanelStatus } from './panel/resolver.js';
+
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 // A storage error must not hide the findings from the logs.

@@ -17,6 +17,17 @@ modules:
         - avi:jira:deleted:comment
       filter:
         ignoreSelf: true
+  jira:issueContext:
+    - key: shield-issue-context
+      resource: panel
+      resolver:
+        function: onPanel
+      render: native
+      title: Rovo Shield
+      label: Rovo Shield
+      description: Prompt injection findings for this issue.
+      dynamicProperties:
+        function: onPanelStatus
   jira:entityProperty:
     - key: rovo-shield-property
       entityType: issue
@@ -37,6 +48,13 @@ modules:
       handler: index.onConfluence
     - key: onJira
       handler: index.onJira
+    - key: onPanel
+      handler: index.onPanel
+    - key: onPanelStatus
+      handler: index.onPanelStatus
+resources:
+  - key: panel
+    path: src/panel/index.jsx
 app:
   compatibility:
     jira:
