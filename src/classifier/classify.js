@@ -25,6 +25,10 @@ const textOf = (content) =>
     ? content
     : (content ?? []).map((part) => part.text ?? '').join('');
 
+// Shown in the panel, so only a short plain label gets through, never the full message.
+const blockedReason = (message) =>
+  message?.match(/prompt disallowed: ([\w /-]{1,60})$/)?.[1] ?? 'unknown';
+
 // Never throws. Without a call the result has `skipped` and only the rules count.
 // The raw reply and error messages can quote the attacker, so they need `debug`.
 export async function classify(text, { debug = false } = {}) {
@@ -55,7 +59,7 @@ export async function classify(text, { debug = false } = {}) {
       chat({
         model: MODEL,
         messages: buildMessages(text, randomBytes(16).toString('hex')),
-        max_completion_tokens: 500,
+        max_completion_tokens: 800,
       }),
     );
     const choice = res.choices?.[0];
@@ -73,7 +77,10 @@ export async function classify(text, { debug = false } = {}) {
     const blocked = code === BLOCKED;
     return {
       ...unsure(blocked ? 'blocked' : 'llm error'),
-      ...(blocked && { blocked: 'moderation' }),
+      ...(blocked && {
+        blocked: 'moderation',
+        blockedReason: blockedReason(message),
+      }),
       ms: Date.now() - started,
       error: { name, code, status, ...(debug && { message }) },
     };

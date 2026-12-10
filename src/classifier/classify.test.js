@@ -98,6 +98,26 @@ test('a moderation block is its own result, not an attack', async () => {
   expect(result).not.toHaveProperty('severity');
 });
 
+test.each([
+  [
+    'Forge LLM model prompt disallowed: Jailbreak/Prompt Injection',
+    'Jailbreak/Prompt Injection',
+  ],
+  ['Forge LLM model prompt disallowed: unknown', 'unknown'],
+  ['Forge LLM model prompt disallowed: <b>attacker text</b>', 'unknown'],
+  [`Forge LLM model prompt disallowed: ${'x'.repeat(61)}`, 'unknown'],
+  ['something else', 'unknown'],
+])('blockedReason from "%s"', async (message, blockedReason) => {
+  chat.mockRejectedValue(
+    Object.assign(new Error(message), {
+      code: 'FORGE_LLMS_MODEL_PROMPT_DISALLOWED',
+    }),
+  );
+  const result = await classify(text);
+  expect(result.blockedReason).toBe(blockedReason);
+  expect(result.error).not.toHaveProperty('message');
+});
+
 test('other errors are not marked as blocked', async () => {
   chat.mockRejectedValue(Object.assign(new Error('bad'), { status: 400 }));
   expect(await classify(text)).not.toHaveProperty('blocked');

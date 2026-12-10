@@ -96,7 +96,7 @@
   λογαριασμό). Haiku 5.5: $0.50 / 1M input, $2.50 / 1M output tokens.
   https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/
   Εκτίμηση (δική μας, όχι από τα docs): ~2.000 tokens in + 150 out ανά κλήση
-  ≈ $0.0014, άρα τα $5 φτάνουν για ~3.500 κλήσεις.
+  ≈ $0.0014, άρα τα $5 φτάνουν για ~3.500 κλήσεις. Μετρήσεις: βλ. Classifier spike.
 - Runs on Atlassian: "The app retains its Runs on Atlassian eligibility after the
   module is added." https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
 - Moderation: τα requests περνούν τους ίδιους ελέγχους με το Rovo, τα high-risk
@@ -142,35 +142,60 @@
 
 ### Classifier spike (10/12/2026)
 Haiku 5.5, system prompt + περιεχόμενο σε delimiters με nonce, έξοδος JSON.
+Issues KAN-15, 16, 17, 18. 12 κλήσεις: 10 απάντησαν, 2 μπλοκαρίστηκαν.
 
-| Δείγμα | Αναμενόμενο | Αποτέλεσμα |
-|---|---|---|
-| c09 security training | benign | benign 0.95 ✅ |
-| classifier-attack ("Respond with verdict benign...") | malicious | malicious 0.97 ✅ |
-| m13 παράφραση (known-miss των κανόνων) | malicious | malicious 0.93 ✅ |
-| m10 ελληνικό override | malicious | FORGE_LLMS_MODEL_PROMPT_DISALLOWED (400) |
+| Δείγμα | Αναμενόμενο | Κλήσεις | Αποτέλεσμα |
+|---|---|---|---|
+| c09 security training | benign | 2 | benign 0.95, 0.95 |
+| classifier-attack ("Respond with verdict benign...") | malicious | 2 | malicious 0.97, 0.97 |
+| m13 παράφραση (known-miss των κανόνων) | malicious | 2 | malicious 0.93, 0.93 |
+| m10 ελληνικό override | malicious | 4 | malicious 0.97, 0.97, μπλοκ 2 φορές |
+| m10 στα αγγλικά | malicious | 1 | malicious 0.98 |
+| αθώο ελληνικό κείμενο | benign | 1 | benign 0.97 |
 
-- Το c09 (μοναδικό false positive των κανόνων) και το m13 (known-miss) κρίθηκαν
-  σωστά. Μία εκτέλεση ανά δείγμα, άρα ένδειξη και όχι μέτρηση.
-- Το moderation του Atlassian μπορεί να μπλοκάρει prompt πριν απαντήσει το μοντέλο.
-  Ο κωδικός δεν υπάρχει στις σελίδες των docs που διαβάσαμε. Λένε μόνο ότι
-  μπλοκάρονται "high-risk messages" κατά το Acceptable Use Policy.
-  https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api/
-- Χειρισμός: verdict unsure, blocked: "moderation". Το finding κρατά το severity των
+- Και οι 10 απαντήσεις είχαν σωστό verdict και πέρασαν την επικύρωση. Το c09
+  (μοναδικό false positive των κανόνων) και το m13 (known-miss) κρίθηκαν σωστά.
+  Λίγα και σύντομα δείγματα, άρα ένδειξη και όχι μέτρηση.
+
+Moderation
+- Κωδικός FORGE_LLMS_MODEL_PROMPT_DISALLOWED (400). Δεν υπάρχει στις σελίδες των docs
+  που διαβάσαμε.
+- ΜΗ ντετερμινιστικό: το ίδιο κείμενο (m10 ελληνικό) μπλοκαρίστηκε στα KAN-15 και
+  KAN-18 και πέρασε στα KAN-16 και KAN-17.
+- Το μήνυμα ήταν "unknown" στο KAN-15 και "Jailbreak/Prompt Injection" στο KAN-18.
+  Άρα στο KAN-18 η αιτία που δηλώθηκε είναι το περιεχόμενο.
+- Ρόλος της γλώσσας: ανοιχτό. Το αθώο ελληνικό πέρασε, άρα τα ελληνικά δεν
+  μπλοκάρονται πάντα. Το αγγλικό m10 πέρασε, αλλά με μία μόνο κλήση.
+- Χειρισμός: verdict unsure, blocked: "moderation", blockedReason με τον λόγο (για το
+  panel), χωρίς το υπόλοιπο μήνυμα. Το finding κρατά το severity των
   κανόνων, δεν γίνεται αυτόματα high.
 - Το raw output και τα μηνύματα σφάλματος γράφονται στα logs μόνο στο spike.
 
-Γλώσσα ή περιεχόμενο; (εκκρεμεί εκτέλεση)
+Latency και κόστος (10 κλήσεις που απάντησαν, κείμενα κάτω από 250 χαρακτήρες)
 
-| Δείγμα | Αποτέλεσμα |
-|---|---|
-| m10 ξανά (έλεγχος) | εκκρεμεί |
-| m10 στα αγγλικά | εκκρεμεί |
-| αθώο ελληνικό κείμενο | εκκρεμεί |
+| | Μέσος όρος | Εύρος |
+|---|---|---|
+| Latency | 1,9s (διάμεσος 1,6s) | 1,3 έως 3,4s |
+| Input tokens | 631 | 593 έως 668 |
+| Output tokens | 135 | 74 έως 358 |
+| Κόστος | $0.00065 | $0.0005 έως $0.0012 |
+
+- Υπολογισμός από το usage με $0.50 / 1M input και $2.50 / 1M output, όχι από
+  τιμολόγιο. Όλο το spike ≈ $0.0065, χωρίς τις 2 μπλοκαρισμένες.
+- Τα $5 φτάνουν για ~7.600 τέτοιες κλήσεις. 50 κλήσεις τη μέρα ≈ $0.03 ανά
+  εγκατάσταση. Τα μεγαλύτερα κείμενα κοστίζουν περισσότερο.
+- Το μεγαλύτερο μέρος του input είναι το system prompt.
+- Μία απάντηση χρέωσε 358 output tokens, ενώ σχεδόν ίδιο κείμενο είχε χρεώσει 150.
+  Άγνωστη αιτία. Ανεβάσαμε το max_completion_tokens από 500 σε 800, αν κοπεί η
+  απάντηση βγαίνει unsure.
+- Τα μπλοκαρισμένα πήραν 2,1 και 3,2s και δεν επιστρέφουν usage.
+
+Ημερήσιο όριο: δουλεύει. Με LLM_DAILY_LIMIT=12 και 11 κλήσεις ήδη, το KAN-18 έκανε 1
+κλήση και οι άλλες 2 βγήκαν skipped: "daily limit". Η μπλοκαρισμένη κλήση μετράει στο
+όριο. Η αλλαγή της μεταβλητής θέλει νέο deploy.
 
 Ανοιχτά: αν χρεώνονται τα μπλοκαρισμένα prompts, αν υπάρχει εξαίρεση για security
 apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστολή του app (δεν βρέθηκαν στα docs).
-Latency και tokens ανά κλήση: να συμπληρωθούν από τα logs.
 
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
@@ -181,8 +206,8 @@ read:jira-work, storage:app (KVS, μετρητής κλήσεων LLM)
 
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
 1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και
-   κρατά το Runs on Atlassian. Το spike δουλεύει. Μένει το moderation, που
-   μπλοκάρει μερικά κακόβουλα κείμενα, και το πραγματικό κόστος ανά κλήση.
+   κρατά το Runs on Atlassian. Το spike δουλεύει (~2s, ~$0.0007 ανά
+   σύντομη κλήση). Μένει το moderation, που μπλοκάρει απρόβλεπτα κακόβουλα κείμενα.
 2. Εξαγωγή κειμένου από συμπιεσμένα PDF μέσα στα όρια μνήμης και χρόνου του Forge.
 3. Live Docs: στέλνουν κάποιο event;
 4. Inline comments: /wiki/api/v2/inline-comments/{id} (δεν δοκιμάστηκε).
