@@ -1,3 +1,4 @@
+import { clip } from '../text.js';
 import { findHiddenText } from './hidden.js';
 import { findInvisible } from './invisible.js';
 import { findLinkIssues } from './links.js';
@@ -19,7 +20,6 @@ const SEVERITY = {
   'link-mismatch': 'medium',
   'external-image': 'medium',
 };
-const PREVIEW = 200;
 const STYLE_URL = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
 
 // The same URL shows up as an href and as visible text, and hidden text is also part
@@ -35,15 +35,6 @@ function keyOf(finding) {
       .join('|')}`;
   }
   return null;
-}
-
-// The preview is shown in the panel, so it must not carry the characters we warn about.
-function preview(text = '') {
-  const clean = text
-    .replace(/\p{Cf}/gu, '')
-    .replace(/[\p{Cc}\s]+/gu, ' ')
-    .trim();
-  return [...clean].slice(0, PREVIEW).join('');
 }
 
 function hrefRules(text, href, internal) {
@@ -98,7 +89,7 @@ export function scanEntries(segments, { internal = [] } = {}) {
 
     if (hidden !== 'collapsed') region = null;
     else if (!region) region = { where, hidden, text: '', reported: false };
-    if (region && !region.text) region.text = preview(text);
+    if (region && !region.text) region.text = clip(text);
 
     for (const finding of rulesFor(segment, internal)) {
       const key = keyOf(finding);

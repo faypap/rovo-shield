@@ -6,6 +6,7 @@ modules:
         - avi:confluence:created:page
         - avi:confluence:updated:page
         - avi:confluence:created:comment
+        - avi:confluence:updated:comment
         - avi:confluence:created:attachment
     - key: shield-jira-trigger
       function: onJira
@@ -13,6 +14,7 @@ modules:
         - avi:jira:created:issue
         - avi:jira:updated:issue
         - avi:jira:commented:issue
+        - avi:jira:deleted:comment
       filter:
         ignoreSelf: true
   llm:

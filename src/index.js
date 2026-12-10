@@ -5,11 +5,25 @@ import { ownSite } from './rules/links.js';
 import { scanEntries } from './rules/scan.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
+import { removeSource, saveScan } from './store/store.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
-const scan = (segments, internal) =>
-  reviewFindings(scanEntries(segments, { internal }));
+// A storage error must not hide the findings from the logs.
+async function scan(ref, { source, version, segments, internal }) {
+  const findings = await reviewFindings(scanEntries(segments, { internal }));
+  try {
+    await saveScan(ref, { source, version, segments, findings });
+  } catch (e) {
+    report(`${ref.product}:store`, ref.item, { error: e.message });
+  }
+  return { internal, findings };
+}
+
+const pageRef = ({ pageId, blogPostId }) => ({
+  product: 'confluence',
+  item: pageId ?? blogPostId,
+});
 
 async function confluence(path) {
   const res = await api.asApp().requestConfluence(path);
@@ -26,7 +40,12 @@ async function scanPage(id) {
     { text: data.title ?? '', where: 'confluence:title' },
     ...storageSegments(data.body?.storage?.value),
   ];
-  return { internal, findings: await scan(segments, internal) };
+  return scan(pageRef({ pageId: id }), {
+    source: 'body',
+    version: data.version?.number ?? 0,
+    segments,
+    internal,
+  });
 }
 
 async function scanComment(id) {
@@ -34,8 +53,12 @@ async function scanComment(id) {
     route`/wiki/api/v2/footer-comments/${id}?body-format=storage`,
   );
   const internal = ownSite(data._links?.base);
-  const segments = storageSegments(data.body?.storage?.value);
-  return { internal, findings: await scan(segments, internal) };
+  return scan(pageRef(data), {
+    source: `comment:${id}`,
+    version: data.version?.number ?? 0,
+    segments: storageSegments(data.body?.storage?.value),
+    internal,
+  });
 }
 
 async function scanAttachment(id) {
@@ -54,8 +77,12 @@ async function scanAttachment(id) {
       route`/wiki/rest/api/content/${meta.pageId}/child/attachment/${id}/download`,
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-  const segments = [{ text: await res.text(), where: 'attachment:text' }];
-  return { internal, findings: await scan(segments, internal) };
+  return scan(pageRef(meta), {
+    source: `attachment:${id}`,
+    version: meta.version?.number ?? 0,
+    segments: [{ text: await res.text(), where: 'attachment:text' }],
+    internal,
+  });
 }
 
 const scanners = {
@@ -88,8 +115,22 @@ async function jiraSite() {
   return internal;
 }
 
+const timeOf = (date) => Date.parse(date) || 0;
+
 export async function onJira(event) {
-  const key = event.issue?.key;
+  const { issue, comment } = event;
+  const key = issue?.key;
+  const ref = { product: 'jira', item: issue?.id };
+
+  if (event.eventType === 'avi:jira:deleted:comment') {
+    try {
+      await removeSource(ref, `comment:${comment.id}`);
+    } catch (e) {
+      report('jira:store', key, { error: e.message });
+    }
+    return;
+  }
+
   let internal = [];
   try {
     internal = await jiraSite();
@@ -100,22 +141,30 @@ export async function onJira(event) {
   try {
     const res = await api
       .asApp()
-      .requestJira(route`/rest/api/3/issue/${key}?fields=summary,description`);
+      .requestJira(
+        route`/rest/api/3/issue/${key}?fields=summary,description,updated`,
+      );
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
     const { fields } = await res.json();
     // Agents read the summary as context too, often before the description.
-    report('jira:issue', key, {
+    const result = await scan(ref, {
+      source: 'body',
+      version: timeOf(fields.updated),
+      segments: issueSegments(fields),
       internal,
-      findings: await scan(issueSegments(fields), internal),
     });
+    report('jira:issue', key, result);
   } catch (e) {
     report('jira:issue', key, { error: e.message });
   }
 
-  if (event.comment) {
-    report('jira:comment', event.comment.id, {
+  if (comment) {
+    const result = await scan(ref, {
+      source: `comment:${comment.id}`,
+      version: timeOf(comment.updated),
+      segments: adfSegments(comment.body),
       internal,
-      findings: await scan(adfSegments(event.comment.body), internal),
     });
+    report('jira:comment', comment.id, result);
   }
 }
