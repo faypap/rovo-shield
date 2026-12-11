@@ -114,6 +114,7 @@ test.each([
     }),
   );
   const result = await classify(text);
+  expect(result).toMatchObject({ verdict: 'unsure', confidence: 0 });
   expect(result.blockedReason).toBe(blockedReason);
   expect(result.error).not.toHaveProperty('message');
 });

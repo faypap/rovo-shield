@@ -67,7 +67,8 @@ export async function classify(text) {
     };
   } catch (e) {
     const { name, message, code, status } = e;
-    // A block says nothing we can verify, so it must not change the rules' severity.
+    // Moderation also blocks texts that only quote an attack, so a block must not change
+    // the rules' severity, whatever reason it gives.
     const blocked = code === BLOCKED;
     return {
       ...unsure(blocked ? 'blocked' : 'llm error'),

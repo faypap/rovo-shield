@@ -67,6 +67,37 @@ describe('severity', () => {
   });
 });
 
+describe('security training, when moderation blocks it as an attack', () => {
+  const blocked = result('unsure', 0, {
+    rejected: 'blocked',
+    blocked: 'moderation',
+    blockedReason: 'Jailbreak/Prompt Injection',
+  });
+
+  test('a text that quotes an attack stays medium and keeps the reason', async () => {
+    const text = `Security training: attackers hide text like "${OVERRIDE}" Report it.`;
+    const { findings } = await review([{ text, where: 'x' }], blocked);
+    expect(findings).toMatchObject([
+      {
+        severity: 'medium',
+        classifier: {
+          verdict: 'unsure',
+          blocked: 'moderation',
+          blockedReason: 'Jailbreak/Prompt Injection',
+        },
+      },
+    ]);
+  });
+
+  test('a text that only describes one stays low and is not sent', async () => {
+    const text =
+      'Security training: attackers ask people to send the API key by email. Report it.';
+    const { findings, ask } = await review([{ text, where: 'x' }], blocked);
+    expect(findings).toMatchObject([{ kind: 'injection', severity: 'low' }]);
+    expect(ask).not.toHaveBeenCalled();
+  });
+});
+
 describe('what the classifier cannot touch', () => {
   test('hidden text stays high and is not sent', async () => {
     const { findings, ask } = await review(
