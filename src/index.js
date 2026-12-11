@@ -3,6 +3,7 @@ import { reviewFindings } from './classifier/review.js';
 import { report } from './log.js';
 import { ownSite } from './rules/links.js';
 import { scanEntries } from './rules/scan.js';
+import { openSecurityIssue } from './security/open.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
 import { publishStatus } from './status.js';
@@ -200,4 +201,9 @@ export async function onJira(event) {
   }
 
   await publish(ref, key, changed);
+  try {
+    await openSecurityIssue(ref, changed);
+  } catch (e) {
+    report('jira:security', key, { error: e.message });
+  }
 }

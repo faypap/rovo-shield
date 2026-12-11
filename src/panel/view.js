@@ -13,6 +13,8 @@ const TITLES = {
   'exfil-url': 'URL that can send data out',
   injection: 'Possible prompt injection',
 };
+export const titleOf = (kind) => TITLES[kind] ?? 'Other finding';
+
 const CATEGORIES = {
   override: 'tells the agent to ignore its instructions',
   role: 'tries to change the role of the agent',
@@ -59,7 +61,7 @@ function viewFinding(finding) {
   const { kind, severity, classifier } = finding;
   return {
     severity,
-    title: TITLES[kind] ?? 'Other finding',
+    title: titleOf(kind),
     reason: reasonOf(finding),
     quotes: quotesOf(finding),
     ai: aiCheck(classifier),
@@ -68,7 +70,7 @@ function viewFinding(finding) {
   };
 }
 
-function nameOf(source) {
+export function nameOf(source) {
   const [type, id] = source.split(':');
   if (type === 'comment') return `Comment ${id}`;
   if (type === 'attachment') return `Attachment ${id}`;

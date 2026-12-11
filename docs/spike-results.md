@@ -247,6 +247,8 @@ write:issue:jira, write:issue.property:jira (label και property)
 read:issue:jira, write:comment:jira, write:comment.property:jira,
 write:attachment:jira. Προστέθηκαν αντί για το ευρύτερο write:jira-work. Δεν γράφουμε
 σχόλια ή attachments.
+Επιβεβαιώθηκε: με αυτά δημιουργήθηκε το SEC-1, και το app δεν πήρε event για αυτό.
+Άρα το ignoreSelf πιάνει και τα issues που δημιουργεί το ίδιο το app.
 
 Το app είναι "eligible for Runs on Atlassian" (καμία κλήση εκτός Atlassian).
 

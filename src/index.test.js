@@ -24,6 +24,8 @@ vi.mock('@forge/resolver', () => ({
   },
 }));
 vi.mock('./status.js', () => ({ publishStatus }));
+const openSecurityIssue = vi.fn();
+vi.mock('./security/open.js', () => ({ openSecurityIssue }));
 vi.mock('./classifier/classify.js', () => ({ classify }));
 const { onConfluence, onJira } = await import('./index.js');
 
@@ -46,6 +48,7 @@ const lines = () => log.mock.calls.map(([line]) => JSON.parse(line));
 beforeEach(() => {
   data.clear();
   publishStatus.mockReset();
+  openSecurityIssue.mockReset();
   log = vi.spyOn(console, 'log').mockImplementation(() => {});
   classify.mockResolvedValue({
     verdict: 'malicious',
@@ -129,6 +132,31 @@ test('Jira: our own events are ignored', async () => {
   await onJira({ issue, selfGenerated: true });
   expect(requestJira).not.toHaveBeenCalled();
   expect(publishStatus).not.toHaveBeenCalled();
+});
+
+test('a scan can open a security issue, deleting a comment cannot', async () => {
+  publishStatus.mockRejectedValue(new Error('403'));
+  await onJira({ issue });
+  expect(openSecurityIssue).toHaveBeenCalledTimes(1);
+  const [ref, changed] = openSecurityIssue.mock.calls[0];
+  expect(ref).toEqual({ product: 'jira', item: '10023' });
+  expect([...changed.keys()]).toEqual(['body']);
+
+  await onJira({
+    eventType: 'avi:jira:deleted:comment',
+    issue,
+    comment: { id: '7' },
+  });
+  expect(openSecurityIssue).toHaveBeenCalledTimes(1);
+});
+
+test('a failed security issue is logged', async () => {
+  openSecurityIssue.mockRejectedValue(new Error('daily limit'));
+  await onJira({ issue });
+  expect(lines().at(-1)).toMatchObject({
+    source: 'jira:security',
+    error: 'daily limit',
+  });
 });
 
 test('a failed status write is logged and the findings too', async () => {

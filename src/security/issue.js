@@ -2,10 +2,15 @@ import { route } from '@forge/api';
 import { asApp } from '../jira.js';
 import { clip } from '../text.js';
 
-const paragraph = (text) => ({
-  type: 'paragraph',
-  content: [{ type: 'text', text }],
-});
+// A paragraph is a string, or { text, href } for a link.
+function paragraph(item) {
+  const { text, href } = typeof item === 'string' ? { text: item } : item;
+  const marks = href && [{ type: 'link', attrs: { href } }];
+  return {
+    type: 'paragraph',
+    content: [{ type: 'text', text, ...(marks && { marks }) }],
+  };
+}
 
 export const TEST_ISSUE = {
   summary: 'Rovo Shield test issue',
