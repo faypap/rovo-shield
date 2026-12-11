@@ -9,6 +9,7 @@ import { publishStatus } from './status.js';
 import { removeSource, saveScan } from './store/store.js';
 
 export { onPanel, onPanelStatus } from './panel/resolver.js';
+export { onSettings } from './settings/resolver.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 

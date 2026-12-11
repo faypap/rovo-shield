@@ -1,0 +1,41 @@
+import { route } from '@forge/api';
+import { asApp } from '../jira.js';
+import { clip } from '../text.js';
+
+const paragraph = (text) => ({
+  type: 'paragraph',
+  content: [{ type: 'text', text }],
+});
+
+export const TEST_ISSUE = {
+  summary: 'Rovo Shield test issue',
+  paragraphs: [
+    'This issue was created from the Rovo Shield settings page to check that the app can create issues in this project.',
+    'Nothing is wrong. You can delete this issue.',
+  ],
+};
+
+export async function createIssue(
+  { projectId, typeId },
+  { summary, paragraphs },
+) {
+  const res = await asApp(route`/rest/api/3/issue`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fields: {
+        project: { id: projectId },
+        issuetype: { id: typeId },
+        summary,
+        description: {
+          type: 'doc',
+          version: 1,
+          content: paragraphs.map(paragraph),
+        },
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${clip(await res.text())}`);
+  const { id, key } = await res.json();
+  return { id, key };
+}

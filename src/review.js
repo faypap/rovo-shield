@@ -1,4 +1,5 @@
-import api, { route } from '@forge/api';
+import { route } from '@forge/api';
+import { allowed, read } from './jira.js';
 import { report } from './log.js';
 import { publishStatus } from './status.js';
 import { isFlagged } from './store/record.js';
@@ -7,22 +8,11 @@ import { markReviewed, readItem } from './store/store.js';
 const TEXT_FIELDS = ['summary', 'description'];
 
 // Asked as the user, so Jira applies the project and issue permissions itself.
-async function canEdit(issueId) {
-  const res = await api
-    .asUser()
-    .requestJira(
-      route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=EDIT_ISSUES`,
-    );
-  if (!res.ok) return false;
-  const { permissions } = await res.json();
-  return permissions?.EDIT_ISSUES?.havePermission === true;
-}
-
-async function read(path) {
-  const res = await api.asApp().requestJira(path);
-  if (!res.ok) throw new Error(`${res.status}`);
-  return res.json();
-}
+const canEdit = (issueId) =>
+  allowed(
+    route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=EDIT_ISSUES`,
+    ['EDIT_ISSUES'],
+  );
 
 function idOf(user) {
   if (!user?.accountId) throw new Error('no account');

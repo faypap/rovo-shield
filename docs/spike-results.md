@@ -242,6 +242,12 @@ read:page:confluence, read:comment:confluence, read:attachment:confluence,
 read:jira-work, storage:app (KVS: μετρητής κλήσεων LLM, cache, findings),
 write:issue:jira, write:issue.property:jira (label και property)
 
+Δημιουργία issue (11/12/2026): με μόνο το write:issue:jira το POST /rest/api/3/issue
+απάντησε 401 "Unauthorized; scope does not match". Το API ζητά μαζί και τα
+read:issue:jira, write:comment:jira, write:comment.property:jira,
+write:attachment:jira. Προστέθηκαν αντί για το ευρύτερο write:jira-work. Δεν γράφουμε
+σχόλια ή attachments.
+
 Το app είναι "eligible for Runs on Atlassian" (καμία κλήση εκτός Atlassian).
 
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)

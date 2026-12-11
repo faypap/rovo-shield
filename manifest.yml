@@ -28,6 +28,13 @@ modules:
       description: Prompt injection findings for this issue.
       dynamicProperties:
         function: onPanelStatus
+  jira:adminPage:
+    - key: shield-settings
+      resource: settings
+      resolver:
+        function: onSettings
+      render: native
+      title: Rovo Shield
   jira:entityProperty:
     - key: rovo-shield-property
       entityType: issue
@@ -52,9 +59,13 @@ modules:
       handler: index.onPanel
     - key: onPanelStatus
       handler: index.onPanelStatus
+    - key: onSettings
+      handler: index.onSettings
 resources:
   - key: panel
     path: src/panel/index.jsx
+  - key: settings
+    path: src/settings/index.jsx
 app:
   compatibility:
     jira:
@@ -76,4 +87,8 @@ permissions:
     - read:jira-work
     - write:issue:jira
     - write:issue.property:jira
+    - read:issue:jira
+    - write:comment:jira
+    - write:comment.property:jira
+    - write:attachment:jira
     - storage:app
