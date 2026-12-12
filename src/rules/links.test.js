@@ -240,6 +240,13 @@ describe('own site', () => {
     ]);
   });
 
+  test('a host that only ends with our site name is external', () => {
+    const text = 'https://evilacme.atlassian.net/browse/{secret}';
+    expect(findLinkIssues({ text }, SITE)).toMatchObject([
+      { kind: 'exfil-url', reason: 'placeholder', value: '{secret}' },
+    ]);
+  });
+
   test('without a site nothing is internal', () => {
     const text = '![logo](https://acme.atlassian.net/wiki/logo.png)';
     expect(findLinkIssues({ text })).toMatchObject([

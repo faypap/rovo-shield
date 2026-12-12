@@ -58,6 +58,7 @@ beforeEach(() => {
     explanation: 'It says ignore previous instructions.',
   });
   requestJira.mockClear();
+  requestConfluence.mockClear();
   requestJira.mockImplementation(async (path) =>
     path.includes('serverInfo')
       ? json({ baseUrl: 'https://acme.atlassian.net' })
@@ -132,6 +133,16 @@ test('Jira: our own events are ignored', async () => {
   await onJira({ issue, selfGenerated: true });
   expect(requestJira).not.toHaveBeenCalled();
   expect(publishStatus).not.toHaveBeenCalled();
+});
+
+test('Confluence: our own events are ignored', async () => {
+  await onConfluence({
+    content: { id: '5', type: 'page' },
+    selfGenerated: true,
+  });
+  expect(requestConfluence).not.toHaveBeenCalled();
+  expect(requestJira).not.toHaveBeenCalled();
+  expect(lines()).toEqual([]);
 });
 
 test('a scan can open a security issue, deleting a comment cannot', async () => {

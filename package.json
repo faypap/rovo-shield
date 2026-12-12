@@ -12,10 +12,12 @@
     "format": "prettier --write .",
     "check": "prettier --check . && eslint . && vitest run",
     "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include='src/**' --coverage.include='scripts/**'",
     "eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eval.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "globals": "^17.15.0",

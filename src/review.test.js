@@ -153,6 +153,12 @@ describe('refused, with nothing saved', () => {
     await expectRefused('author', review(undefined, 'commenter'));
   });
 
+  test('the author of a flagged comment that is not on screen', async () => {
+    await save('comment:7', 'bad');
+    const { body } = await seenNow();
+    await expectRefused('author', review({ body }, 'commenter'));
+  });
+
   test.each([
     ['no reporter', () => authors({ reporter: null })],
     ['no creator', () => authors({ creator: null })],
@@ -220,6 +226,15 @@ describe('refused, with nothing saved', () => {
       },
     ],
     ['repeats the first page', { page: (all) => changelogPage(all, 0) }],
+    [
+      'starts after the entry asked for',
+      {
+        page: (all, at) => ({
+          ...changelogPage(all, at + 1),
+          total: all.length - 1,
+        }),
+      },
+    ],
     [
       'has no total',
       { page: () => ({ startAt: 0, values: [], isLast: true }) },
