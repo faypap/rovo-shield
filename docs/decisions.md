@@ -24,8 +24,8 @@
 - [ ] Εξαγωγή κειμένου από πραγματικά PDF (ρίσκο #2)
 - [ ] Ντετερμινιστικοί κανόνες ανίχνευσης + tests (invisible: έτοιμο)
 - [ ] Test set (καθαρά/κακόβουλα) + precision/recall
-- [ ] Εγγραφή: labels, security issues
-- [ ] Panel "Safe for agents" στο Jira
+- [x] 11/12: Εγγραφή: labels, security issues
+- [x] 10/12: Panel "Safe for agents" στο Jira
 - [x] 12/12: Shield Analyst επιβεβαιώθηκε στο demo site (3a93355), 13/12 και στο production
 - [x] 13/12: Installation link στο demo site one-atlas-euoc (uninstall development, μετά Get app). Production 3.3.0, Runs on Atlassian. End-to-end: SD-2 (U+200B) panel medium + label prompt-injection-risk, SECOPS-165 test issue, Shield Analyst Not safe και άρνηση για περιεχόμενο. Admin page: Jira settings, Switch settings, Apps, Rovo Shield (`/jira/settings/apps/<appId>/<envId>`)
 - [ ] Confluence panel
