@@ -26,7 +26,8 @@
 - [ ] Test set (καθαρά/κακόβουλα) + precision/recall
 - [ ] Εγγραφή: labels, security issues
 - [ ] Panel "Safe for agents" στο Jira
-- [ ] Rovo agent "Shield Analyst"
+- [x] 12/12: Shield Analyst επιβεβαιώθηκε στο demo site (3a93355), 13/12 και στο production
+- [x] 13/12: Installation link στο demo site one-atlas-euoc (uninstall development, μετά Get app). Production 3.3.0, Runs on Atlassian. End-to-end: SD-2 (U+200B) panel medium + label prompt-injection-risk, SECOPS-165 test issue, Shield Analyst Not safe και άρνηση για περιεχόμενο. Admin page: Jira settings, Switch settings, Apps, Rovo Shield (`/jira/settings/apps/<appId>/<envId>`)
 - [ ] Confluence panel
 - [ ] Demo video (3')
 - [ ] README + περιγραφή Devpost
@@ -34,8 +35,15 @@
 - [ ] Υποβολή
 
 ## Επόμενο βήμα
-Τετ 9/12: κανόνες links (ορατό κείμενο vs href, εξωτερικά URLs με παραμέτρους) + σάρωση Jira summary.
-Πεμ 10/12: parser ADF/storage σε segments (ri:url, status node, τίτλοι Confluence), κρυφό κείμενο, μοτίβα injection.
+Δευ 14/12: Confluence (byline, review από version history, security issues, cleanup διαγραμμένων).
+
+## Για 19/12
+- Όνομα app "Rovo Shield" (όχι rovo-shield-spike), vendor χωρίς "(Security)", εικονίδιο.
+- useAsConfig: true στο jira:adminPage.
+- SECOPS ορατό μόνο στο security.
+- README: διαδρομή admin page, label prompt-injection-risk.
+- Shield Analyst: να λέει το είδος ευρήματος (π.χ. zero-width space U+200B, 1 occurrence) χωρίς περιεχόμενο (18/12).
+- Demo: το issue έχει Agents / Start work, δείχνουμε agent να ξεκινά σε σημαδεμένο ticket.
 
 ## Σημειώσεις
 - Logs: `forge logs -n 50` (το tunnel δεν δουλεύει στο WiFi της σχολής).
