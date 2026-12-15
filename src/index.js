@@ -10,6 +10,7 @@ import { publishStatus } from './status.js';
 import { removeSource, saveScan } from './store/store.js';
 
 export { checkIssueSafety } from './agent/action.js';
+export { onByline, onBylineStatus } from './byline/resolver.js';
 export { onPanel, onPanelStatus } from './panel/resolver.js';
 export { onSettings } from './settings/resolver.js';
 

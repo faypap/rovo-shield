@@ -28,6 +28,16 @@ modules:
       description: Prompt injection findings for this issue.
       dynamicProperties:
         function: onPanelStatus
+  confluence:contentBylineItem:
+    - key: shield-byline
+      resource: byline
+      resolver:
+        function: onByline
+      render: native
+      title: Rovo Shield
+      tooltip: Prompt injection findings for this page.
+      dynamicProperties:
+        function: onBylineStatus
   jira:adminPage:
     - key: shield-settings
       resource: settings
@@ -99,11 +109,17 @@ modules:
       handler: index.onSettings
     - key: checkIssueSafety
       handler: index.checkIssueSafety
+    - key: onByline
+      handler: index.onByline
+    - key: onBylineStatus
+      handler: index.onBylineStatus
 resources:
   - key: panel
     path: src/panel/index.jsx
   - key: settings
     path: src/settings/index.jsx
+  - key: byline
+    path: src/byline/index.jsx
 app:
   compatibility:
     jira:
