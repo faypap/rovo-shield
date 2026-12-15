@@ -71,10 +71,14 @@ function rulesFor({ text = '', href, style, hidden }, internal) {
     : hidden === 'collapsed'
       ? 'collapsed'
       : undefined;
+  const injection = findInjection([text, ...tags].join('\n'), { context });
+  const emptySlot = injection.some(({ categories }) =>
+    categories?.includes('action'),
+  );
   return [
     ...invisible,
-    ...findLinkIssues({ text }, { internal }),
-    ...findInjection([text, ...tags].join('\n'), { context }),
+    ...findLinkIssues({ text }, { internal, emptySlot }),
+    ...injection,
   ];
 }
 

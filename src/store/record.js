@@ -50,10 +50,16 @@ function countBySeverity(findings) {
   return counts;
 }
 
-export function toRecord({ source, version, segments, findings }, now) {
+// `partial` marks content that was not checked in full, such as a file over the size
+// limit.
+export function toRecord(
+  { source, version, segments, findings, partial },
+  now,
+) {
   return {
     source,
     version,
+    ...(partial && { partial }),
     hash: hashOf(segments),
     scannedAt: now.toISOString(),
     // Counts cover all findings, also those over the limit.
@@ -76,10 +82,12 @@ export function summarize(sources) {
     for (const level of Object.keys(counts)) counts[level] += own[level];
   }
   const flagged = sources.filter(isFlagged);
+  const partial = sources.some((source) => source.partial);
   return {
     severity: Object.keys(counts).find((level) => counts[level]) ?? 'none',
     counts,
     sources: sources.length,
     reviewed: flagged.length > 0 && flagged.every(({ review }) => review),
+    ...(partial && { partial }),
   };
 }

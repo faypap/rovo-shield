@@ -22,6 +22,7 @@ export function nameOf(source) {
   const [type, id] = source.split(':');
   if (type === 'comment') return `Comment ${id}`;
   if (type === 'attachment') return `Attachment ${id}`;
+  if (type === 'files') return 'Files of the page';
   return 'Title and page';
 }
 
@@ -54,6 +55,12 @@ export function viewPage(item) {
     low: pickGroup(view.low),
     // Our own hashes, sent back with a review to prove which content was on screen.
     seen: view.seen,
+    partial: item.sources
+      .filter(({ partial }) => partial)
+      .map(({ source, partial }) => ({
+        name: nameOf(source),
+        reason: partial,
+      })),
   };
 }
 
@@ -62,23 +69,29 @@ export const NOT_CHECKED = {
   tooltip: 'Rovo Shield checks pages when they are created or edited.',
 };
 
-// Never "Safe" unless the page was checked: unknown is not safe.
+// Never "Safe" unless everything on the page was checked: unknown is not safe.
 export function bylineOf(item) {
   const severity = severityOf(item);
   if (severity === 'unknown') return NOT_CHECKED;
+  const { high, medium } = item.summary.counts;
+  const count = high + medium;
+  if (count) {
+    return {
+      title: count === 1 ? '1 finding' : `${count} findings`,
+      tooltip: 'Prompt injection risks for AI agents on this page.',
+    };
+  }
+  if (item.summary.partial) {
+    return {
+      title: 'Partially scanned',
+      tooltip: 'Some attachments on this page could not be checked.',
+    };
+  }
   if (severity === 'reviewed') {
     return { title: 'Reviewed', tooltip: 'Risks were found and reviewed.' };
   }
-  const { high, medium } = item.summary.counts;
-  const count = high + medium;
-  if (!count) {
-    return {
-      title: 'Safe for agents',
-      tooltip: 'No high or medium risks found. This is not a guarantee.',
-    };
-  }
   return {
-    title: count === 1 ? '1 finding' : `${count} findings`,
-    tooltip: 'Prompt injection risks for AI agents on this page.',
+    title: 'Safe for agents',
+    tooltip: 'No high or medium risks found. This is not a guarantee.',
   };
 }

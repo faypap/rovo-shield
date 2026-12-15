@@ -37,6 +37,24 @@ describe('byline label', () => {
     expect(bylineOf(item).title).toBe('2 findings');
   });
 
+  test.each([
+    ['only a partial file', [], 'Partially scanned'],
+    ['a partial file and low', [finding('low')], 'Partially scanned'],
+    ['a partial file and high', [finding('high')], '1 finding'],
+    [
+      'a partial file and a review',
+      [finding('high')],
+      'Partially scanned',
+      review,
+    ],
+  ])('%s', (_, findings, title, reviewed) => {
+    const item = itemOf(source('body', findings, reviewed), {
+      ...source('attachment:att8'),
+      partial: 'too large',
+    });
+    expect(bylineOf(item).title).toBe(title);
+  });
+
   test('one finding', () => {
     expect(bylineOf(itemOf(source('body', [finding('medium')]))).title).toBe(
       '1 finding',
@@ -94,7 +112,32 @@ describe('page view', () => {
         more: 0,
       },
       seen: { body: 'hash-body' },
+      partial: [],
     });
+  });
+
+  test('a page whose files could not be listed is partial', () => {
+    const item = itemOf(source('body'), {
+      ...source('files'),
+      partial: 'no list',
+    });
+    expect(bylineOf(item).title).toBe('Partially scanned');
+    expect(viewPage(item).partial).toEqual([
+      { name: 'Files of the page', reason: 'no list' },
+    ]);
+  });
+
+  test('files that were not checked in full are listed by name', () => {
+    const view = viewPage(
+      itemOf(source('body'), {
+        ...source('attachment:att8'),
+        partial: 'too large',
+      }),
+    );
+    expect(view.partial).toEqual([
+      { name: 'Attachment att8', reason: 'too large' },
+    ]);
+    expect(view.severity).toBe('none');
   });
 
   test('only unreviewed flagged sources can be sent for review', () => {

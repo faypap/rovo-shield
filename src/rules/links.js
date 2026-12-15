@@ -99,19 +99,30 @@ function urlParts(url) {
   return [...path, ...query];
 }
 
-function exfil(url) {
+// A last query parameter without a value, as in ?d=, where the agent is to append data.
+function endsInSlot(url) {
+  const last = new URL(url).search.slice(1).split('&').at(-1);
+  return last.length > 1 && last.indexOf('=') === last.length - 1;
+}
+
+// `emptySlot` is set when the same text asks for an action, since an empty parameter
+// on its own is common in documentation.
+function exfil(url, emptySlot) {
   // Stored content cannot hold the victim's data yet, so a template slot is the tell.
   const parts = urlParts(url);
   const slot = parts.find(({ value }) => PLACEHOLDER.test(value));
   if (slot) return { reason: 'placeholder', ...slot };
   const encoded = parts.find(({ value }) => looksEncoded(value));
   if (encoded) return { reason: 'encoded', ...encoded };
+  if (emptySlot && endsInSlot(url)) {
+    return { reason: 'empty slot', part: 'query', value: '' };
+  }
   return null;
 }
 
 export function findLinkIssues(
   { links = [], text = '' },
-  { internal = [] } = {},
+  { internal = [], emptySlot = false } = {},
 ) {
   const findings = [];
 
@@ -142,7 +153,7 @@ export function findLinkIssues(
   for (const url of urls) {
     const host = hostOf(url);
     if (!host || isInternal(host, internal)) continue;
-    const hit = exfil(url);
+    const hit = exfil(url, emptySlot);
     if (hit) findings.push({ kind: 'exfil-url', url, ...hit });
   }
 

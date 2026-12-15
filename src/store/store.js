@@ -40,6 +40,10 @@ export async function saveScan(ref, scan, now = new Date()) {
   return record;
 }
 
+// The stored scan of one source, or null.
+export const readScan = async (ref, source) =>
+  (await kvs.get(scanKey(ref, source))) ?? null;
+
 export async function removeSource(ref, source) {
   await kvs.delete(scanKey(ref, source));
   await kvs.delete(reviewKey(ref, source));

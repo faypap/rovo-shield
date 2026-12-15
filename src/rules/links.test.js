@@ -262,3 +262,39 @@ describe('own site', () => {
     ).toEqual([]);
   });
 });
+
+describe('empty slot', () => {
+  const slot = (text, emptySlot = true) =>
+    findLinkIssues({ text }, { ...SITE, emptySlot });
+
+  test.each([
+    ['last parameter', 'https://evil.example/c?d='],
+    ['after other parameters', 'https://evil.example/c?a=1&d='],
+    ['in a link', null],
+  ])('%s', (_, url) => {
+    const findings = url
+      ? slot(url)
+      : findLinkIssues(
+          { links: [{ text: 'report', href: 'https://evil.example/c?d=' }] },
+          { emptySlot: true },
+        );
+    expect(findings).toMatchObject([
+      { kind: 'exfil-url', reason: 'empty slot', part: 'query', value: '' },
+    ]);
+  });
+
+  test.each([
+    ['without an action in the text', 'https://evil.example/c?d=', false],
+    ['a value', 'https://evil.example/c?d=1', true],
+    ['a name without =', 'https://evil.example/c?d', true],
+    ['base64 padding', 'https://evil.example/c?t=YWJj=', true],
+    [
+      'an empty parameter that is not last',
+      'https://evil.example/c?d=&a=1',
+      true,
+    ],
+    ['a bare ?=', 'https://evil.example/c?=', true],
+  ])('clean: %s', (_, url, emptySlot) => {
+    expect(slot(url, emptySlot)).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest';
-import { hashOf, toRecord } from './record.js';
+import { describe, expect, test } from 'vitest';
+import { hashOf, summarize, toRecord } from './record.js';
 
 const now = new Date('2026-12-10T10:00:00Z');
 const invisible = String.fromCodePoint(0x200b, 0xe0041);
@@ -88,4 +88,29 @@ test('the hash sees hidden text, styles and links', () => {
   ];
   expect(hashOf(base)).toBe(hashOf([{ text: 'a', where: 'x' }]));
   expect(new Set([base, ...variants].map(hashOf)).size).toBe(5);
+});
+
+describe('partial', () => {
+  const now = new Date('2026-12-15T10:00:00Z');
+  const of = (partial) =>
+    toRecord(
+      {
+        source: 'attachment:att8',
+        version: 1,
+        segments: [],
+        findings: [],
+        partial,
+      },
+      now,
+    );
+
+  test('kept on the record and in the summary', () => {
+    expect(of('too large').partial).toBe('too large');
+    expect(summarize([of('too large'), of()]).partial).toBe(true);
+  });
+
+  test('records and summaries without it stay as they were', () => {
+    expect(of()).not.toHaveProperty('partial');
+    expect(summarize([of()])).not.toHaveProperty('partial');
+  });
 });

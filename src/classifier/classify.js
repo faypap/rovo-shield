@@ -67,8 +67,8 @@ export async function classify(text) {
     };
   } catch (e) {
     const { name, message, code, status } = e;
-    // Moderation also blocks texts that only quote an attack, so a block must not change
-    // the rules' severity, whatever reason it gives.
+    // Moderation also blocks texts that only quote an attack, so its reason is not
+    // trusted. Only the rules decide what a block means (see review.js).
     const blocked = code === BLOCKED;
     return {
       ...unsure(blocked ? 'blocked' : 'llm error'),

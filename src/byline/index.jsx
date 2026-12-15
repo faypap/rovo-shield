@@ -34,6 +34,15 @@ const REFUSED = {
   error: 'The review failed. Reload the page to see what was saved.',
 };
 
+const UNREAD = {
+  'too large': 'too large',
+  pdf: 'PDF, not supported yet',
+  image: 'image, not supported yet',
+  'not supported': 'file type not supported',
+  'not read yet': 'checked at the next edit of the page',
+  'no list': 'the list of files could not be read',
+};
+
 const Finding = ({ severity, title, reason, ai }) => (
   <Stack space="space.050">
     <Inline space="space.100" alignBlock="center" shouldWrap>
@@ -130,7 +139,14 @@ const Byline = () => {
     );
   }
 
-  const [appearance, title] = STATUS[item.severity];
+  const partial = item.partial.length > 0;
+  const unread = item.partial
+    .map(({ name, reason }) => `${name} (${UNREAD[reason] ?? reason})`)
+    .join(', ');
+  const [appearance, title] =
+    partial && !item.flagged.total
+      ? ['warning', 'Partially scanned']
+      : STATUS[item.severity];
   return (
     <Stack space="space.200">
       <SectionMessage appearance={appearance} title={title}>
@@ -140,6 +156,11 @@ const Byline = () => {
             : 'Pages are checked when they are created or edited.'}
         </Text>
       </SectionMessage>
+      {partial && (
+        <SectionMessage appearance="warning">
+          <Text>{`Not checked: ${unread}`}</Text>
+        </SectionMessage>
+      )}
       <Group {...item.flagged} />
       {refused && (
         <SectionMessage appearance="warning">

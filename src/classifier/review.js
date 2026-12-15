@@ -14,7 +14,17 @@ const OVER_LIMIT = {
 // The model tends to drop invisible characters, and then its excerpt is not verbatim.
 const visible = (text) => text.replace(/\p{Cf}/gu, '');
 
-function severityAfter(severity, { verdict, confidence }) {
+// Moderation blocks the plainest attacks, so the classifier never confirms them. An order
+// to drop instructions together with an action or a secret is taken as one, even though
+// a text that only quotes such an attack is then high too.
+const isBlatant = ({ kind, categories = [] }) =>
+  kind === 'injection' &&
+  categories.includes('override') &&
+  (categories.includes('action') || categories.includes('secret'));
+
+function severityAfter(finding, { verdict, confidence, blocked }) {
+  const { severity } = finding;
+  if (blocked) return isBlatant(finding) ? 'high' : severity;
   if (confidence < MIN_CONFIDENCE) return severity;
   if (verdict === 'malicious') return 'high';
   if (verdict === 'benign') return 'low';
@@ -69,7 +79,7 @@ export async function reviewFindings(entries, ask = classify) {
     const { segment, finding } = entry;
     if (!finding.ambiguous) return entry;
     const classifier = results.get(visible(segment.text));
-    const severity = severityAfter(finding.severity, classifier);
+    const severity = severityAfter(finding, classifier);
     return { ...entry, finding: { ...finding, severity, classifier } };
   });
   return dropClearedRegions(reviewed).map(({ finding }) => finding);

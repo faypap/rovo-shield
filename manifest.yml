@@ -8,6 +8,7 @@ modules:
         - avi:confluence:created:comment
         - avi:confluence:updated:comment
         - avi:confluence:created:attachment
+        - avi:confluence:updated:attachment
     - key: shield-jira-trigger
       function: onJira
       events:

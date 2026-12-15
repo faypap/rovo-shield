@@ -7,7 +7,7 @@ import { openSecurityIssue } from './security/open.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
 import { publishStatus } from './status.js';
-import { removeSource, saveScan } from './store/store.js';
+import { readScan, removeSource, saveScan } from './store/store.js';
 
 export { checkIssueSafety } from './agent/action.js';
 export { onByline, onBylineStatus } from './byline/resolver.js';
@@ -15,9 +15,19 @@ export { onPanel, onPanelStatus } from './panel/resolver.js';
 export { onSettings } from './settings/resolver.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+// Files read in one page scan, so it ends within the time limit of an invocation.
+const MAX_PAGE_FILES = 3;
+const MAX_LIST_PAGES = 20;
+const LATER = 'not read yet';
+// Stands for the list of files of a page when it could not be read.
+const FILES = 'files';
 
 // A storage error must not hide the findings from the logs.
-async function scan(ref, { source, version, segments, internal }, changed) {
+async function scan(
+  ref,
+  { source, version, segments, internal, partial },
+  changed,
+) {
   const findings = await reviewFindings(scanEntries(segments, { internal }));
   try {
     const record = await saveScan(ref, {
@@ -25,6 +35,7 @@ async function scan(ref, { source, version, segments, internal }, changed) {
       version,
       segments,
       findings,
+      partial,
     });
     if (record) changed?.set(source, record);
   } catch (e) {
@@ -54,11 +65,17 @@ async function scanPage(id, changed) {
     ...storageSegments(data.body?.storage?.value),
   ];
   const ref = pageRef({ pageId: id });
+  const version = data.version?.number ?? 0;
   const result = await scan(
     ref,
-    { source: 'body', version: data.version?.number ?? 0, segments, internal },
+    { source: 'body', version, segments, internal },
     changed,
   );
+  try {
+    await scanFiles(ref, version, internal, changed);
+  } catch (e) {
+    report('confluence:files', id, { error: e.message });
+  }
   return { ref, ...result };
 }
 
@@ -81,14 +98,32 @@ async function scanComment(id, changed) {
   return { ref, ...result };
 }
 
-async function scanAttachment(id, changed) {
-  const meta = await confluence(route`/wiki/api/v2/attachments/${id}`);
-  const internal = ownSite(meta._links?.base);
-  if (!meta.mediaType?.startsWith('text/')) {
-    return { internal, skipped: meta.mediaType };
+// Why a file cannot be read, or null. Any file can hold text for an agent.
+function unread({ mediaType = '', fileSize }) {
+  if (mediaType.startsWith('text/')) {
+    return fileSize <= MAX_ATTACHMENT_BYTES ? null : 'too large';
   }
-  if (meta.fileSize > MAX_ATTACHMENT_BYTES) {
-    return { internal, skipped: 'too large' };
+  if (mediaType === 'application/pdf') return 'pdf';
+  if (mediaType.startsWith('image/')) return 'image';
+  return 'not supported';
+}
+
+// `later` saves the file as partial without reading it, to be read at the next scan.
+async function scanFile(meta, internal, changed, later = false) {
+  const { id } = meta;
+  const partial = unread(meta) ?? (later ? LATER : null);
+
+  const ref = pageRef(meta);
+  const source = `attachment:${id}`;
+  const version = meta.version?.number ?? 0;
+  // Saved without findings, so the page is never called safe while the file is unread.
+  if (partial) {
+    const result = await scan(
+      ref,
+      { source, version, segments: [], internal, partial },
+      changed,
+    );
+    return { ref, ...result, partial };
   }
 
   const res = await api
@@ -97,18 +132,82 @@ async function scanAttachment(id, changed) {
       route`/wiki/rest/api/content/${meta.pageId}/child/attachment/${id}/download`,
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-  const ref = pageRef(meta);
   const result = await scan(
     ref,
     {
-      source: `attachment:${id}`,
-      version: meta.version?.number ?? 0,
+      source,
+      version,
       segments: [{ text: await res.text(), where: 'attachment:text' }],
       internal,
     },
     changed,
   );
   return { ref, ...result };
+}
+
+async function scanAttachment(id, changed) {
+  const meta = await confluence(route`/wiki/api/v2/attachments/${id}`);
+  return scanFile({ ...meta, id }, ownSite(meta._links?.base), changed);
+}
+
+async function listFiles(pageId) {
+  const files = [];
+  let cursor = null;
+  for (let i = 0; i < MAX_LIST_PAGES; i++) {
+    const page = await confluence(
+      cursor
+        ? route`/wiki/api/v2/pages/${pageId}/attachments?status=current&limit=250&cursor=${cursor}`
+        : route`/wiki/api/v2/pages/${pageId}/attachments?status=current&limit=250`,
+    );
+    files.push(...page.results);
+    const next = page._links?.next;
+    if (!next) return files;
+    cursor = new URL(next, 'https://confluence').searchParams.get('cursor');
+    if (!cursor) throw new Error('no cursor');
+  }
+  throw new Error('too many files');
+}
+
+// Files dropped into the editor send no event we could see, so a page scan reads the
+// files of the page too: those without a record of their current version, a few at a
+// time. If the list cannot be read, the page is marked partial until it can.
+async function scanFiles(ref, version, internal, changed) {
+  let files;
+  try {
+    files = await listFiles(ref.item);
+  } catch (e) {
+    await scan(
+      ref,
+      { source: FILES, version, segments: [], internal, partial: 'no list' },
+      changed,
+    );
+    throw e;
+  }
+  if (await readScan(ref, FILES)) {
+    await removeSource(ref, FILES);
+    changed.set(FILES, null);
+  }
+
+  let reads = 0;
+  for (const meta of files) {
+    const stored = await readScan(ref, `attachment:${meta.id}`);
+    const current = meta.version?.number ?? 0;
+    if (stored && stored.version >= current && stored.partial !== LATER) {
+      continue;
+    }
+    // Only downloads count: files we cannot read are saved as partial at once.
+    const later = !unread(meta) && reads++ >= MAX_PAGE_FILES;
+    const { findings, partial } = await scanFile(
+      meta,
+      internal,
+      changed,
+      later,
+    );
+    report('confluence:file', meta.id, {
+      findings,
+      ...(partial && { partial }),
+    });
+  }
 }
 
 const scanners = {
@@ -121,7 +220,15 @@ export async function onConfluence(event) {
   if (event.selfGenerated) return;
   const { id, type } = event.content ?? event.attachment ?? {};
   const scanner = scanners[type];
-  if (!scanner) return;
+  if (!scanner) {
+    // Shows what an event we do not handle carries, without its content.
+    report('confluence:event', id ?? null, {
+      ignored: event.eventType ?? null,
+      type: type ?? null,
+      keys: Object.keys(event),
+    });
+    return;
+  }
   const source = `confluence:${type}`;
   const changed = new Map();
 
@@ -133,7 +240,7 @@ export async function onConfluence(event) {
   } catch (e) {
     report(source, id, { error: e.message });
   }
-  // Skipped attachments have no page to report on.
+  // Without a page the scan failed, and the error is logged above.
   if (!ref) return;
   try {
     await openSecurityIssue(ref, changed);
