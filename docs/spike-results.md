@@ -236,6 +236,17 @@ apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστ�
   αναζήτηση, η αλήθεια είναι στο KVS.
 - Τα νέα scopes έβγαλαν major version, θέλει `forge install --upgrade`.
 
+## Confluence byline (15/12/2026)
+- Δοκιμή στο development (9eee910): η σελίδα 688129 δείχνει "2 findings", μια καθαρή
+  σελίδα "Safe for agents".
+- Το payload του `dynamicProperties` του `confluence:contentBylineItem` έχει
+  `extension.content` με `id` και `type`, όπως το `extension.issue` στο Jira. Για
+  σελίδες το `type` είναι `page`.
+- Κανένα νέο scope: το byline διαβάζει μόνο το KVS (`storage:app`).
+- Το module δεν περιορίζεται σε σελίδες (ούτε με displayConditions, βλ. manifest
+  schema), άρα εμφανίζεται και σε blog posts. Εκεί δείχνει "Not checked". Δεν
+  δοκιμάστηκε σε blog post.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
@@ -262,7 +273,8 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
 3. Live Docs: στέλνουν κάποιο event;
 4. Inline comments: /wiki/api/v2/inline-comments/{id} (δεν δοκιμάστηκε).
 5. Attachments στο Jira (δεν δοκιμάστηκε).
-6. Εγγραφή: labels ✅. Δημιουργία issues και UI panels δεν δοκιμάστηκαν.
+6. Εγγραφή: labels ✅, δημιουργία issues ✅ (SEC-1, βλ. Scopes). UI: Jira panel ✅,
+   Confluence byline ✅.
 7. Collapsed/expand macros ως τρόπος απόκρυψης (δεν δοκιμάστηκε).
 8. npm audit: 11 vulnerabilities σε dev dependencies, να καθαριστούν πριν την
    υποβολή (χωρίς --force).
