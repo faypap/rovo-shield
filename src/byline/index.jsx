@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Button,
   Inline,
+  LoadingButton,
   Lozenge,
   SectionMessage,
   Spinner,
@@ -20,6 +21,17 @@ const STATUS = {
   none: ['success', 'No known risks found'],
   reviewed: ['success', 'Reviewed'],
   unknown: ['information', 'Not checked yet'],
+};
+
+const REFUSED = {
+  permission: 'You need permission to edit this page to review it.',
+  author:
+    'You wrote or edited some of the flagged content, so someone else has to review it.',
+  'unknown author':
+    'Could not check everyone who wrote the flagged content, so it cannot be reviewed now. Pages with more than 100 versions cannot be reviewed.',
+  changed:
+    'The content changed. Check the findings again before you review them.',
+  error: 'The review failed. Reload the page to see what was saved.',
 };
 
 const Finding = ({ severity, title, reason, ai }) => (
@@ -81,10 +93,26 @@ const Low = ({ low }) => {
 
 const Byline = () => {
   const [item, setItem] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [refused, setRefused] = useState(null);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     invoke('getItem').then(setItem, () => setItem({ failed: true }));
   }, []);
+
+  const review = async () => {
+    setSaving(true);
+    try {
+      const result = await invoke('review', { seen: item.seen });
+      if (result.item) setItem(result.item);
+      setRefused(result.refused);
+      setDone(!result.refused);
+    } catch {
+      setRefused('error');
+    }
+    setSaving(false);
+  };
 
   if (!item) return <Spinner label="Loading findings" />;
   if (item.failed) {
@@ -113,6 +141,23 @@ const Byline = () => {
         </Text>
       </SectionMessage>
       <Group {...item.flagged} />
+      {refused && (
+        <SectionMessage appearance="warning">
+          <Text>{REFUSED[refused]}</Text>
+        </SectionMessage>
+      )}
+      {done && (
+        <SectionMessage appearance="success">
+          <Text>
+            The review is saved. Close this dialog to update the label.
+          </Text>
+        </SectionMessage>
+      )}
+      {Object.keys(item.seen).length > 0 && (
+        <LoadingButton isLoading={saving} onClick={review}>
+          Mark as reviewed
+        </LoadingButton>
+      )}
       {item.low.total > 0 && <Low low={item.low} />}
     </Stack>
   );

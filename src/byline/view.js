@@ -46,12 +46,14 @@ export function viewPage(item) {
     ...source,
     findings: source.findings.map(pickFinding),
   }));
-  const { severity, checked, flagged, low } = viewItem({ ...item, sources });
+  const view = viewItem({ ...item, sources });
   return {
-    severity,
-    checked,
-    flagged: pickGroup(flagged),
-    low: pickGroup(low),
+    severity: view.severity,
+    checked: view.checked,
+    flagged: pickGroup(view.flagged),
+    low: pickGroup(view.low),
+    // Our own hashes, sent back with a review to prove which content was on screen.
+    seen: view.seen,
   };
 }
 

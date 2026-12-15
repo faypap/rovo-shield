@@ -247,6 +247,21 @@ apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστ�
   schema), άρα εμφανίζεται και σε blog posts. Εκεί δείχνει "Not checked". Δεν
   δοκιμάστηκε σε blog post.
 
+### Mark as reviewed στο byline (15/12/2026)
+- Δουλεύουν: SoD, review, νέα έκδοση που ξαναβγάζει τα ευρήματα, δεύτερο review.
+- Δικαίωμα ως `asUser` με GET /wiki/api/v2/pages/{id}/operations (`update` στο
+  `page`). Συντάκτες ως `asApp` από GET .../versions/{n} για κάθε έκδοση 1..N
+  (`authorId`, και για τη σελίδα `collaborators`). Τα scopes υπήρχαν ήδη. Πηγή: το
+  OpenAPI spec του v2, γιατί οι σελίδες των docs δεν φορτώνουν χωρίς JavaScript.
+- Πάνω από 100 εκδόσεις ανά πηγή το review απορρίπτεται (fail closed).
+- Σβησμένη παλιά έκδοση: δεν δοκιμάστηκε ακόμα αν δίνει κενό στο 1..N ή αν το
+  Confluence αλλάζει την αρίθμηση.
+- Το `dynamicProperties` ξανακαλείται όταν κλείσει το dialog (όπως λένε τα docs):
+  μετά το κλείσιμο το label έγινε "Reviewed" χωρίς reload. Το `view.refresh()` δεν
+  υποστηρίζεται στο byline, μόνο σε modules του Jira.
+- Μετά από Update της σελίδας το label υπολογίζεται πριν τελειώσει ο έλεγχος
+  (log 20:49:41, έλεγχος 20:49:43). Βλ. Known limitations.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
@@ -290,3 +305,9 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
   classifier δεν μπορεί να το κατεβάσει σε low και μένει medium μέχρι το Mark as
   reviewed. Για τον ίδιο λόγο, μια πραγματική επίθεση που μπλοκάρεται μένει medium
   αντί για high, εκτός αν είναι κρυμμένη.
+- Label του byline μετά από Update της σελίδας: το Confluence ζητά το label πριν
+  τελειώσει ο έλεγχος της νέας έκδοσης, που τρέχει ασύγχρονα από το event (~2s
+  αργότερα). Το label δείχνει την προηγούμενη κατάσταση (π.χ. "Reviewed") μέχρι το
+  επόμενο reload. Το dialog διαβάζει όταν ανοίγει, άρα δείχνει τη σωστή κατάσταση
+  αφού τελειώσει ο έλεγχος. Ζωντανό label θα ήθελε `contentPropertyKey`, που το
+  αλλάζει όποιος επεξεργάζεται τη σελίδα, άρα κι ένας επιτιθέμενος.

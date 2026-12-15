@@ -93,7 +93,19 @@ describe('page view', () => {
         total: 1,
         more: 0,
       },
+      seen: { body: 'hash-body' },
     });
+  });
+
+  test('only unreviewed flagged sources can be sent for review', () => {
+    const view = viewPage(
+      itemOf(
+        source('body', [finding('high')], review),
+        source('comment:7', [finding('medium')]),
+        source('comment:8', [finding('low')]),
+      ),
+    );
+    expect(view.seen).toEqual({ 'comment:7': 'hash-comment:7' });
   });
 
   test('the AI check keeps its verdict and drops the moderation reason', () => {

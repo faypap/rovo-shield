@@ -11,6 +11,12 @@ vi.mock('@forge/resolver', () => ({
     getDefinitions() {}
   },
 }));
+class ConsentError extends Error {}
+const reviewPage = vi.fn();
+vi.mock('@forge/api', () => ({
+  isForgePlatformError: (e) => e instanceof ConsentError,
+}));
+vi.mock('./review.js', () => ({ reviewPage }));
 vi.mock('../store/store.js', () => ({ readItem }));
 vi.mock('../log.js', () => ({ report }));
 const { onBylineStatus } = await import('./resolver.js');
@@ -64,6 +70,38 @@ test('a context without content is logged with its keys', async () => {
   expect(await defined.getItem({ context })).toEqual({ failed: true });
   expect(report).toHaveBeenCalledWith('confluence:byline', null, {
     error: 'no content in context: type',
+  });
+});
+
+test('a review takes the user and page from the context', async () => {
+  reviewPage.mockResolvedValue({ refused: 'author' });
+  const payload = { seen: { body: 'h' }, accountId: 'other', item: '666' };
+  const result = await defined.review({
+    context: { ...page, accountId: 'user-1' },
+    payload,
+  });
+  expect(reviewPage).toHaveBeenCalledWith(
+    { product: 'confluence', item: '2523137' },
+    { accountId: 'user-1', seen: { body: 'h' } },
+  );
+  expect(result).toMatchObject({ refused: 'author', item: { checked: 1 } });
+});
+
+test('blog posts cannot be reviewed', async () => {
+  reviewPage.mockClear();
+  expect(await defined.review({ context: blog })).toEqual({ refused: 'error' });
+  expect(reviewPage).not.toHaveBeenCalled();
+});
+
+test('consent errors reach Forge, others do not', async () => {
+  reviewPage.mockRejectedValue(new ConsentError());
+  await expect(defined.review({ context: page })).rejects.toThrow(ConsentError);
+  reviewPage.mockRejectedValue(new Error('internal detail'));
+  expect(await defined.review({ context: page })).toEqual({
+    refused: 'error',
+  });
+  expect(report).toHaveBeenCalledWith('confluence:review', '2523137', {
+    error: 'internal detail',
   });
 });
 
