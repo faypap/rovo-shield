@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
 import { reviewFindings } from './classifier/review.js';
+import { PdfError, pdfText } from './files/pdf.js';
 import { report } from './log.js';
 import { ownSite } from './rules/links.js';
 import { scanEntries } from './rules/scan.js';
@@ -15,8 +16,11 @@ export { onPanel, onPanelStatus } from './panel/resolver.js';
 export { onSettings } from './settings/resolver.js';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
-// Files read in one page scan, so it ends within the time limit of an invocation.
+// Text files read in one page scan, so it ends within the time limit of an invocation.
+// A PDF can take as long as all of them.
 const MAX_PAGE_FILES = 3;
+const PDF = 'application/pdf';
+const costOf = ({ mediaType }) => (mediaType === PDF ? MAX_PAGE_FILES : 1);
 const MAX_LIST_PAGES = 20;
 const LATER = 'not read yet';
 // Stands for the list of files of a page when it could not be read.
@@ -100,10 +104,9 @@ async function scanComment(id, changed) {
 
 // Why a file cannot be read, or null. Any file can hold text for an agent.
 function unread({ mediaType = '', fileSize }) {
-  if (mediaType.startsWith('text/')) {
+  if (mediaType.startsWith('text/') || mediaType === PDF) {
     return fileSize <= MAX_ATTACHMENT_BYTES ? null : 'too large';
   }
-  if (mediaType === 'application/pdf') return 'pdf';
   if (mediaType.startsWith('image/')) return 'image';
   return 'not supported';
 }
@@ -126,23 +129,41 @@ async function scanFile(meta, internal, changed, later = false) {
     return { ref, ...result, partial };
   }
 
-  const res = await api
-    .asApp()
-    .requestConfluence(
-      route`/wiki/rest/api/content/${meta.pageId}/child/attachment/${id}/download`,
+  const file = await readFile(meta);
+  if (file.partial) {
+    const result = await scan(
+      ref,
+      { source, version, segments: [], internal, partial: file.partial },
+      changed,
     );
-  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    return { ref, ...result, partial: file.partial };
+  }
   const result = await scan(
     ref,
-    {
-      source,
-      version,
-      segments: [{ text: await res.text(), where: 'attachment:text' }],
-      internal,
-    },
+    { source, version, segments: [file], internal },
     changed,
   );
   return { ref, ...result };
+}
+
+// The text of a file as a segment, or why it could not be read.
+async function readFile({ id, pageId, mediaType }) {
+  const res = await api
+    .asApp()
+    .requestConfluence(
+      route`/wiki/rest/api/content/${pageId}/child/attachment/${id}/download`,
+    );
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  if (mediaType !== PDF) {
+    return { text: await res.text(), where: 'attachment:text' };
+  }
+  try {
+    const text = await pdfText(await res.arrayBuffer());
+    return { text, where: 'attachment:pdf' };
+  } catch (e) {
+    if (e instanceof PdfError) return { partial: `pdf ${e.message}` };
+    throw e;
+  }
 }
 
 async function scanAttachment(id, changed) {
@@ -188,15 +209,17 @@ async function scanFiles(ref, version, internal, changed) {
     changed.set(FILES, null);
   }
 
-  let reads = 0;
+  let spent = 0;
   for (const meta of files) {
     const stored = await readScan(ref, `attachment:${meta.id}`);
     const current = meta.version?.number ?? 0;
     if (stored && stored.version >= current && stored.partial !== LATER) {
       continue;
     }
-    // Only downloads count: files we cannot read are saved as partial at once.
-    const later = !unread(meta) && reads++ >= MAX_PAGE_FILES;
+    // Files we cannot read are saved as partial at once and cost nothing.
+    const cost = unread(meta) ? 0 : costOf(meta);
+    const later = spent + cost > MAX_PAGE_FILES;
+    if (!later) spent += cost;
     const { findings, partial } = await scanFile(
       meta,
       internal,

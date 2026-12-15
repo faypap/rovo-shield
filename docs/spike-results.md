@@ -287,6 +287,21 @@ apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστ�
 - Αν ο editor στέλνει event με άλλη μορφή ή κανένα δεν επιβεβαιώθηκε ακόμα. Τα events
   που αγνοούμε γράφονται πλέον στο log ως `confluence:event`, χωρίς περιεχόμενο.
 
+### PDF attachments (15/12/2026)
+- Εξαγωγή κειμένου με unpdf 3.1.0, που περιέχει pdf.js 6.5.438 (build 0a4153349,
+  μεταγενέστερο του 4.2.67 που διόρθωσε το CVE-2024-4367). Στο bundle του δεν υπάρχει
+  `new Function` ούτε `eval(`.
+- Το `unpdf` (κύρια είσοδος) δεν γίνεται bundle από το Forge: ψάχνει το `pdfjs-dist`
+  με `import.meta.resolve`. Εισάγουμε το `unpdf/pdfjs` και καλούμε το `getDocument`.
+- Το pdf.js μπλοκάρει το event loop όσο διαβάζει, οπότε ένα timeout με timer δεν
+  πιάνει. Το όριο (10s) ελέγχεται ανάμεσα στις σελίδες.
+- Επιλογές: χωρίς eval, font face, system fonts, worker fetch, wasm, XFA, και χωρίς
+  URLs για cMaps, γραμματοσειρές, wasm, ICC. `stopAtErrors: true`. Test ελέγχει τις
+  επιλογές και ότι δεν γίνεται κανένα fetch.
+- Bundle: `index.cjs` από 447 KB σε 1.895 KB, φόρτωση ~22 ms ανά cold start.
+- 5.11.0 στο development: attack.pdf έβγαλε exfil-url high και injection high, AI
+  malicious 97%.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
@@ -341,6 +356,11 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
   στο log (5.8.0). Ο έλεγχος της σελίδας διαβάζει πλέον και τα αρχεία της, έως 3
   κατεβάσματα ανά έλεγχο, τα υπόλοιπα partial μέχρι τον επόμενο. Αρχεία που σβήνονται
   κρατούν το record τους μέχρι το cleanup των διαγραμμένων.
+- PDF με CJK ή άλλη γραμματοσειρά που χρειάζεται εξωτερικό cMap ή font data δεν
+  διαβάζεται: χωρίς fetch και με `stopAtErrors` η εξαγωγή αποτυγχάνει και το αρχείο
+  μένει "Partially scanned" (PDF could not be read). Το ίδιο ισχύει για PDF με κωδικό,
+  σκαναρισμένα PDF (χωρίς κείμενο), PDF πάνω από 5 MiB ή 10s, και ένα PDF ανά έλεγχο
+  σελίδας. Χρώμα και μέγεθος κειμένου στο PDF δεν ελέγχονται ακόμα.
 - Label του byline μετά από Update της σελίδας: το Confluence ζητά το label πριν
   τελειώσει ο έλεγχος της νέας έκδοσης, που τρέχει ασύγχρονα από το event (~2s
   αργότερα). Το label δείχνει την προηγούμενη κατάσταση (π.χ. "Reviewed") μέχρι το

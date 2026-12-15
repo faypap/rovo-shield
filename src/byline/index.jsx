@@ -36,7 +36,11 @@ const REFUSED = {
 
 const UNREAD = {
   'too large': 'too large',
+  // Saved by 5.7.0 to 5.9.0, until the file is read again.
   pdf: 'PDF, not supported yet',
+  'pdf unreadable': 'PDF could not be read',
+  'pdf timeout': 'PDF took too long to read',
+  'pdf no text': 'PDF has no text, it may be a scan',
   image: 'image, not supported yet',
   'not supported': 'file type not supported',
   'not read yet': 'checked at the next edit of the page',
