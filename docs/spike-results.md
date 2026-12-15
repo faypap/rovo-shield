@@ -275,6 +275,18 @@ apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστ�
 - Ίδια ρύθμιση, ίδιο Turn off και κοινό ημερήσιο όριο (20) με το Jira. Η ρύθμιση είναι
   ανά εγκατάσταση: development και production στο ίδιο site έχουν δική τους.
 
+### Attachments με drag στον editor (15/12/2026)
+- 5.8.0, σελίδα 3768328: το notes.txt ανέβηκε με drag μέσα στον editor και Publish.
+  Δεν φάνηκε event attachment στο log και το byline έδειξε "Safe for agents". Το
+  notes2.txt από τη σελίδα attachments πιάστηκε κανονικά.
+- 5.9.0: ο έλεγχος της σελίδας διαβάζει και τα αρχεία της (GET
+  /wiki/api/v2/pages/{id}/attachments, `read:attachment:confluence`). Το notes.txt
+  πιάστηκε από τον έλεγχο της σελίδας. Το notes3.txt με drag έβγαλε injection high
+  (blocked από moderation, override με action και secret) και exfil URL high (κενό
+  slot `?d=`).
+- Αν ο editor στέλνει event με άλλη μορφή ή κανένα δεν επιβεβαιώθηκε ακόμα. Τα events
+  που αγνοούμε γράφονται πλέον στο log ως `confluence:event`, χωρίς περιεχόμενο.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
