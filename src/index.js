@@ -44,7 +44,7 @@ async function confluence(path) {
   return res.json();
 }
 
-async function scanPage(id) {
+async function scanPage(id, changed) {
   const data = await confluence(
     route`/wiki/api/v2/pages/${id}?body-format=storage`,
   );
@@ -53,28 +53,35 @@ async function scanPage(id) {
     { text: data.title ?? '', where: 'confluence:title' },
     ...storageSegments(data.body?.storage?.value),
   ];
-  return scan(pageRef({ pageId: id }), {
-    source: 'body',
-    version: data.version?.number ?? 0,
-    segments,
-    internal,
-  });
+  const ref = pageRef({ pageId: id });
+  const result = await scan(
+    ref,
+    { source: 'body', version: data.version?.number ?? 0, segments, internal },
+    changed,
+  );
+  return { ref, ...result };
 }
 
-async function scanComment(id) {
+async function scanComment(id, changed) {
   const data = await confluence(
     route`/wiki/api/v2/footer-comments/${id}?body-format=storage`,
   );
   const internal = ownSite(data._links?.base);
-  return scan(pageRef(data), {
-    source: `comment:${id}`,
-    version: data.version?.number ?? 0,
-    segments: storageSegments(data.body?.storage?.value),
-    internal,
-  });
+  const ref = pageRef(data);
+  const result = await scan(
+    ref,
+    {
+      source: `comment:${id}`,
+      version: data.version?.number ?? 0,
+      segments: storageSegments(data.body?.storage?.value),
+      internal,
+    },
+    changed,
+  );
+  return { ref, ...result };
 }
 
-async function scanAttachment(id) {
+async function scanAttachment(id, changed) {
   const meta = await confluence(route`/wiki/api/v2/attachments/${id}`);
   const internal = ownSite(meta._links?.base);
   if (!meta.mediaType?.startsWith('text/')) {
@@ -90,12 +97,18 @@ async function scanAttachment(id) {
       route`/wiki/rest/api/content/${meta.pageId}/child/attachment/${id}/download`,
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-  return scan(pageRef(meta), {
-    source: `attachment:${id}`,
-    version: meta.version?.number ?? 0,
-    segments: [{ text: await res.text(), where: 'attachment:text' }],
-    internal,
-  });
+  const ref = pageRef(meta);
+  const result = await scan(
+    ref,
+    {
+      source: `attachment:${id}`,
+      version: meta.version?.number ?? 0,
+      segments: [{ text: await res.text(), where: 'attachment:text' }],
+      internal,
+    },
+    changed,
+  );
+  return { ref, ...result };
 }
 
 const scanners = {
@@ -110,11 +123,22 @@ export async function onConfluence(event) {
   const scanner = scanners[type];
   if (!scanner) return;
   const source = `confluence:${type}`;
+  const changed = new Map();
 
+  let ref;
   try {
-    report(source, id, await scanner(id));
+    const { ref: scanned, ...result } = await scanner(id, changed);
+    ref = scanned;
+    report(source, id, result);
   } catch (e) {
     report(source, id, { error: e.message });
+  }
+  // Skipped attachments have no page to report on.
+  if (!ref) return;
+  try {
+    await openSecurityIssue(ref, changed);
+  } catch (e) {
+    report('confluence:security', ref.item, { error: e.message });
   }
 }
 

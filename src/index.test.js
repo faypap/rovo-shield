@@ -218,3 +218,42 @@ test('a storage error is logged and the findings too', async () => {
     'jira:issue',
   ]);
 });
+
+test('Confluence: each scan can open a security issue for its page', async () => {
+  requestConfluence.mockImplementation(async (path) => {
+    if (path.includes('footer-comments/6')) {
+      return json({
+        pageId: '5',
+        version: { number: 1 },
+        body: { storage: { value: `<p>${OVERRIDE}</p>` } },
+      });
+    }
+    return json({
+      mediaType: 'image/png',
+      pageId: '5',
+      version: { number: 1 },
+    });
+  });
+  await onConfluence({ content: { id: '6', type: 'comment' } });
+  expect(openSecurityIssue).toHaveBeenCalledTimes(1);
+  const [ref, changed] = openSecurityIssue.mock.calls[0];
+  expect(ref).toEqual({ product: 'confluence', item: '5' });
+  expect([...changed.keys()]).toEqual(['comment:6']);
+  expect(lines()[0]).not.toHaveProperty('ref');
+
+  await onConfluence({ attachment: { id: 'att9', type: 'attachment' } });
+  expect(openSecurityIssue).toHaveBeenCalledTimes(1);
+});
+
+test('Confluence: a failed security issue is logged', async () => {
+  requestConfluence.mockResolvedValue(
+    json({ title: 'Home', version: { number: 3 } }),
+  );
+  openSecurityIssue.mockRejectedValue(new Error('daily limit'));
+  await onConfluence({ content: { id: '5', type: 'page' } });
+  expect(lines().at(-1)).toEqual({
+    source: 'confluence:security',
+    id: '5',
+    error: 'daily limit',
+  });
+});

@@ -18,7 +18,7 @@ const pickFinding = ({ kind, severity, categories, hidden, classifier }) => ({
   ...(classifier && { classifier: pickClassifier(classifier) }),
 });
 
-function nameOf(source) {
+export function nameOf(source) {
   const [type, id] = source.split(':');
   if (type === 'comment') return `Comment ${id}`;
   if (type === 'attachment') return `Attachment ${id}`;

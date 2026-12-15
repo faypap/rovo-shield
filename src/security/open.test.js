@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { scanSegments } from '../rules/scan.js';
 
 const asApp = vi.fn();
+const asConfluence = vi.fn();
 const data = new Map();
 vi.mock('@forge/api', () => ({
-  default: { asApp: () => ({ requestJira: asApp }) },
+  default: {
+    asApp: () => ({ requestJira: asApp, requestConfluence: asConfluence }),
+  },
   route: (parts, ...values) => String.raw({ raw: parts }, ...values),
 }));
 vi.mock('@forge/kvs', () => {
@@ -229,6 +232,19 @@ describe('text', () => {
     );
   });
 
+  test('the whole text of a Jira issue', async () => {
+    await save('body', ATTACK);
+    await openSecurityIssue(ref);
+    expect(textsOf(posts()[0])).toEqual([
+      'Prompt injection risk in KAN-25',
+      'Rovo Shield found high risk content in KAN-25. The content is not repeated here.',
+      'Open KAN-25',
+      'Summary and description: Possible prompt injection',
+      'What to do: open the issue, check the findings in its Rovo Shield panel, then remove the content or mark it as reviewed. Keep AI agents away from the issue until then.',
+      'Closing this issue does not mark the content as reviewed.',
+    ]);
+  });
+
   test('is not flagged by our own rules', async () => {
     await save('body', ATTACK);
     await openSecurityIssue(ref);
@@ -244,5 +260,123 @@ describe('text', () => {
     const texts = textsOf(posts()[0]);
     expect(texts.filter((text) => /^Comment \d+:/.test(text))).toHaveLength(10);
     expect(texts).toContain('2 more not listed');
+  });
+});
+
+describe('Confluence page', () => {
+  const page = { product: 'confluence', item: '688129' };
+  const LINK =
+    'https://acme.atlassian.net/wiki/pages/viewpage.action?pageId=688129';
+  const savePage = (source, severity = 'high') =>
+    saveScan(page, {
+      source,
+      version: ++version,
+      segments: [{ text: `${source} ${version}`, where: 'x' }],
+      findings: [{ kind: 'injection', severity, where: 'x', text: ATTACK }],
+    });
+  const textsOf = ({ summary, description }) => [
+    summary,
+    ...description.content.map(({ content }) => content[0].text),
+  ];
+
+  beforeEach(() => {
+    asConfluence.mockReset().mockImplementation(async (path) =>
+      path === '/wiki/api/v2/pages/688129'
+        ? json({
+            title: 'Release notes',
+            _links: { base: 'https://acme.atlassian.net/wiki' },
+          })
+        : failed(404),
+    );
+  });
+
+  test('the whole text, with only the id and a link built from it', async () => {
+    await savePage('body');
+    await savePage('comment:7');
+    expect(await openSecurityIssue(page)).toEqual({ id: '901', key: 'SEC-1' });
+    const [fields] = posts();
+    expect(fields).toMatchObject({
+      project: { id: '100' },
+      issuetype: { id: '1' },
+    });
+    expect(textsOf(fields)).toEqual([
+      'Prompt injection risk in Confluence page 688129',
+      'Rovo Shield found high risk content in Confluence page 688129. The content is not repeated here.',
+      'Open Confluence page 688129',
+      'Title and page: Possible prompt injection',
+      'Comment 7: Possible prompt injection',
+      'What to do: open the page, check the findings in its Rovo Shield byline, then remove the content or mark it as reviewed. Keep AI agents away from the page until then.',
+      'Closing this issue does not mark the content as reviewed.',
+    ]);
+    expect(JSON.stringify(fields)).toContain(LINK);
+    expect(JSON.stringify(fields)).not.toMatch(
+      /evil|ignore previous|Release notes/i,
+    );
+  });
+
+  test('no Jira issue is read for a page', async () => {
+    await savePage('body');
+    await openSecurityIssue(page);
+    expect(asApp.mock.calls.map(([path]) => path)).not.toContainEqual(
+      expect.stringContaining('fields=project'),
+    );
+  });
+
+  test('nothing when security issues are turned off', async () => {
+    await clearTarget();
+    await savePage('body');
+    expect(await openSecurityIssue(page)).toBeNull();
+    expect(asConfluence).not.toHaveBeenCalled();
+    expect(posts()).toEqual([]);
+  });
+
+  test('medium opens nothing', async () => {
+    await savePage('body', 'medium');
+    expect(await openSecurityIssue(page)).toBeNull();
+    expect(posts()).toEqual([]);
+  });
+
+  test('one issue per page, a new one only after Done and new content', async () => {
+    await savePage('body');
+    await openSecurityIssue(page);
+    await savePage('comment:7');
+    await openSecurityIssue(page);
+    expect(posts()).toHaveLength(1);
+    close();
+    await openSecurityIssue(page);
+    expect(posts()).toHaveLength(2);
+    await openSecurityIssue(page);
+    expect(posts()).toHaveLength(2);
+  });
+
+  test('a page and a Jira issue have their own security issues', async () => {
+    await save('body', ATTACK);
+    await savePage('body');
+    await openSecurityIssue(ref);
+    await openSecurityIssue(page);
+    expect(posts().map(({ summary }) => summary)).toEqual([
+      'Prompt injection risk in KAN-25',
+      'Prompt injection risk in Confluence page 688129',
+    ]);
+  });
+
+  test('the daily limit is shared with Jira', async () => {
+    for (let i = 0; i < 20; i++) {
+      const item = { product: 'jira', item: `${i}` };
+      await save('body', ATTACK, 'high', item);
+      await openSecurityIssue(item);
+    }
+    await savePage('body');
+    await expect(openSecurityIssue(page)).rejects.toThrow(
+      'daily limit of security issues',
+    );
+    expect(posts()).toHaveLength(20);
+  });
+
+  test('a page that cannot be read opens nothing', async () => {
+    asConfluence.mockResolvedValue(failed(404));
+    await savePage('body');
+    await expect(openSecurityIssue(page)).rejects.toThrow('404');
+    expect(posts()).toEqual([]);
   });
 });

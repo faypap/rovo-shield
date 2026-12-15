@@ -1,4 +1,5 @@
 import api, { route } from '@forge/api';
+import { read } from '../confluence.js';
 import { report } from '../log.js';
 import { isFlagged } from '../store/record.js';
 import { markReviewed, readItem } from '../store/store.js';
@@ -6,12 +7,6 @@ import { markReviewed, readItem } from '../store/store.js';
 // One request per version, so pages with a longer history cannot be reviewed.
 const MAX_VERSIONS = 100;
 const PARALLEL = 10;
-
-async function read(path) {
-  const res = await api.asApp().requestConfluence(path);
-  if (!res.ok) throw new Error(`${res.status}`);
-  return res.json();
-}
 
 // Asked as the user, so Confluence applies the space and page permissions itself.
 // Anything but a clear yes counts as no.

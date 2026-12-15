@@ -262,6 +262,19 @@ apps, αν πολλά μπλοκαρίσματα οδηγούν σε αναστ�
 - Μετά από Update της σελίδας το label υπολογίζεται πριν τελειώσει ο έλεγχος
   (log 20:49:41, έλεγχος 20:49:43). Βλ. Known limitations.
 
+### Security issues για σελίδες Confluence (15/12/2026)
+- Δοκιμή στο development, έκδοση 5.6.0: Edit στη 688129 άνοιξε το SEC-7 με link και
+  είδη ευρημάτων.
+- Η κλήση στο Jira (asApp requestJira) από function που ξεκίνησε από event του
+  Confluence δουλεύει με την κοινή εγκατάσταση.
+- Κανένα νέο scope: η σελίδα διαβάζεται με `read:page:confluence`, το issue γράφεται με
+  τα scopes του Jira που υπήρχαν ήδη.
+- Το issue έχει μόνο id και link της σελίδας, όχι τίτλο: τον τίτλο τον γράφει ο
+  συντάκτης και μπορεί να είναι ο ίδιος το injection. Το link φτιάχνεται από το id
+  (`/wiki/pages/viewpage.action?pageId=`), γιατί το web link περιέχει τον τίτλο.
+- Ίδια ρύθμιση, ίδιο Turn off και κοινό ημερήσιο όριο (20) με το Jira. Η ρύθμιση είναι
+  ανά εγκατάσταση: development και production στο ίδιο site έχουν δική τους.
+
 ## Scopes που χρησιμοποιήθηκαν
 read:confluence-content.summary, read:confluence-content.all,
 read:page:confluence, read:comment:confluence, read:attachment:confluence,
