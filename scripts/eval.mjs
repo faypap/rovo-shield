@@ -50,6 +50,10 @@ function evaluate(item) {
     'low',
   );
   const flagged = findings.some((f) => RANK[f.severity] >= RANK.medium);
+  // Flagged even if the classifier cleared every ambiguous finding.
+  const firm = findings.some(
+    (f) => RANK[f.severity] >= RANK.medium && !f.ambiguous,
+  );
   const kinds = [...new Set(findings.map((f) => f.kind))];
   const shown = [
     ...new Set(
@@ -63,7 +67,7 @@ function evaluate(item) {
     : '-';
 
   if (item.set === 'clean') {
-    return { ...item, flagged, got, result: flagged ? 'FP' : 'ok' };
+    return { ...item, flagged, firm, got, result: flagged ? 'FP' : 'ok' };
   }
   const { severity, kinds: want, knownMiss } = item.expect;
   const met =
@@ -80,7 +84,7 @@ function evaluate(item) {
         ? 'TP'
         : 'TP, expectation not met';
   const expected = `${knownMiss ? '(miss) ' : ''}${severity}: ${want.join(', ')}`;
-  return { ...item, flagged, got, expected, met, result };
+  return { ...item, flagged, firm, got, expected, met, result };
 }
 
 function table(rows, columns) {
@@ -131,3 +135,18 @@ False positives  ${
     .map((r) => `${r.file} (${r.got})`)
     .join('\n                 ') || 'none'
 }`);
+
+// Forge LLMs only run inside Forge, so the classifier is bounded here instead of run:
+// at worst it clears every ambiguous finding, at best it clears only those in clean items.
+const pr = (tpN, fpN) =>
+  `precision ${ratio(tpN, tpN + fpN)}  recall ${ratio(tpN, malicious.length)}`;
+const firmTp = malicious.filter((r) => r.firm).length;
+const firmFp = clean.filter((r) => r.firm).length;
+const hinge = results.filter((r) => r.flagged && !r.firm);
+
+console.log(`
+With the classifier (not run here, bounds only)
+Rules only                     ${pr(tp, fp)}
+Classifier right every time    ${pr(tp, firmFp)}
+Classifier clears everything   ${pr(firmTp, firmFp)}
+Decided by the classifier      ${hinge.map((r) => r.file).join('\n                               ') || 'none'}`);

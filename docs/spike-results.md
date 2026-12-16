@@ -387,6 +387,28 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
   στο group ή role, ή αν έχει `read:restricted-comment-event:jira` (μόνο events) ή
   `read:restricted-comment:jira` (και ανάγνωση asApp). Δεν τα ζητάμε. Δεν δοκιμάστηκε.
 
+### Placeholders στο path και autolinks (16/12/2026)
+- Κανόνας (5.16.0 και μετά): placeholder στο path είναι high μόνο με όνομα δεδομένων ή
+  μυστικού (`{summary}`, `{secret_key}`, `${API_KEY}`), με κείμενο προς τον agent
+  (override, role, agent), ή σε κρυφό ή collapsed σημείο. Αλλιώς medium και ambiguous,
+  και αποφασίζει ο classifier. Ονόματα με id, number κ.λπ. (`{tokenId}`,
+  `{issueIdOrKey}`) είναι παράμετροι API.
+- Δοκιμή στο one-atlas-euoc, development 5.17.0:
+  - Σελίδα 6062081 (m3-f4, `/v1/events/{event_id}` με "using your API key"):
+    exfil-url low, AI benign 90%, Safe for agents.
+  - Σελίδα 6160385: το `{secret_key}` έβγαλε high. Το `{tokenId}` όμως έβγαλε δύο
+    findings: `storage:p` low benign και `storage:a` medium χωρίς verdict.
+- Αιτία: το Confluence κάνει autolink τα URL (κείμενο link = URL), και κωδικοποιεί τα
+  άγκιστρα μόνο σε κάποια href: `%7BtokenId%7D`, όχι όμως `{secret_key}`.
+  Επιβεβαιώθηκε από το storage format. Το κείμενο του link δεν περιείχε το href όπως
+  ήταν, οπότε το finding του link δεν πήγε στον classifier, και το URL μέτρησε ως
+  διαφορετικό από αυτό της παραγράφου.
+- Διόρθωση (5.18.0): σε autolink, με σύγκριση μετά από decode των `%XX`, το exfil-url
+  το αναφέρει μόνο η παράγραφος, μαζί με το κείμενο γύρω του για τον classifier. Το
+  ίδιο URL, κωδικοποιημένο και μη, μετρά μία φορά.
+- Δοκιμή 5.18.0: 6062081 Safe for agents με AI benign 90%. 6160385: `{secret_key}`
+  high, `{tokenId}` ένα finding, low, benign 97%.
+
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
 1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και
    κρατά το Runs on Atlassian. Το spike δουλεύει (~2s, ~$0.0007 ανά

@@ -131,10 +131,15 @@ export function hiddenReason(style) {
   return luminance(color) > NEAR_WHITE ? 'white' : null;
 }
 
-// `size` is the rendered height in points and `fill` a hex colour, both from the PDF
-// operators. A PDF has no background we can read, so like a page without one it is
-// taken as white.
-export function pdfHiddenReason({ size, fill }) {
+// Render modes 3 and 7 paint neither fill nor stroke.
+const INVISIBLE_MODES = new Set([3, 7]);
+
+// `size` is the rendered height in points, `fill` a hex colour, `mode` the text render
+// mode and `alpha` the fill alpha (ca), all from the PDF operators. A PDF has no
+// background we can read, so like a page without one it is taken as white.
+export function pdfHiddenReason({ size, fill, mode = 0, alpha = 1 }) {
+  if (INVISIBLE_MODES.has(mode)) return 'invisible';
+  if (alpha < MIN_OPACITY) return 'transparent';
   if (Number.isFinite(size) && size < MIN_PDF_PT) return 'tiny-font';
   const color = parseColor(fill);
   if (color && luminance(color) > NEAR_WHITE) return 'white';

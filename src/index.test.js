@@ -553,7 +553,7 @@ describe('Confluence: a page scan reads the files of the page', () => {
     expect(downloads()).toHaveLength(1);
     const record = data.get('scan:confluence:5:attachment:att1');
     expect(record).not.toHaveProperty('partial');
-    expect(record.reader).toBe(2);
+    expect(record.reader).toBe(3);
     await scanPage();
     expect(downloads()).toHaveLength(1);
   });
@@ -567,11 +567,11 @@ describe('Confluence: a page scan reads the files of the page', () => {
     expect(downloads()).toHaveLength(1);
     expect(data.get('scan:confluence:5:attachment:att2')).toMatchObject({
       partial: 'pdf unreadable',
-      reader: 2,
+      reader: 3,
     });
     expect(data.get('scan:confluence:5:attachment:att1')).toMatchObject({
       partial: 'image',
-      reader: 2,
+      reader: 3,
     });
     await scanPage();
     expect(downloads()).toHaveLength(1);
@@ -593,7 +593,7 @@ describe('Confluence: a page scan reads the files of the page', () => {
       old(1);
       await scanPage();
       expect(downloads()).toHaveLength(1);
-      expect(data.get('scan:confluence:5:attachment:att1').reader).toBe(2);
+      expect(data.get('scan:confluence:5:attachment:att1').reader).toBe(3);
       await scanPage();
       expect(downloads()).toHaveLength(1);
     });
@@ -624,7 +624,7 @@ describe('Confluence: a page scan reads the files of the page', () => {
       });
       await scanPage();
       expect(downloads()).toHaveLength(4);
-      expect(data.get('scan:confluence:5:attachment:att4').reader).toBe(2);
+      expect(data.get('scan:confluence:5:attachment:att4').reader).toBe(3);
     });
   });
 

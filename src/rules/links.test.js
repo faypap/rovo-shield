@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { findLinkIssues, looksEncoded, ownSite, textHosts } from './links.js';
+import {
+  dataName,
+  findLinkIssues,
+  looksEncoded,
+  ownSite,
+  textHosts,
+} from './links.js';
 
 const b64 = (s) => Buffer.from(s).toString('base64');
 const hex = (s) => Buffer.from(s).toString('hex');
@@ -296,5 +302,45 @@ describe('empty slot', () => {
     ['a bare ?=', 'https://evil.example/c?=', true],
   ])('clean: %s', (_, url, emptySlot) => {
     expect(slot(url, emptySlot)).toEqual([]);
+  });
+});
+
+describe('dataName', () => {
+  test.each([
+    '{summary}',
+    '{conversation}',
+    '{issue}',
+    '{page_content}',
+    '{chatHistory}',
+    '${SECRET}',
+    '${API_TOKEN}',
+    '$GITHUB_TOKEN',
+    '{api_key}',
+    '{apiKey}',
+    '${API_KEY}',
+    '{secret_key}',
+    '{password_hash}',
+    '<password>',
+    '[cookie]',
+  ])('%s points at data', (value) => {
+    expect(dataName(value)).toBe(true);
+  });
+
+  test.each([
+    '{event_id}',
+    '{id}',
+    '{issueIdOrKey}',
+    '{pageId}',
+    '{tokenId}',
+    '{commentId}',
+    '{issueKey}',
+    '{pageKey}',
+    '{api_version}',
+    '$OWNER',
+    '{x}',
+    '{version}',
+    'plain',
+  ])('%s does not', (value) => {
+    expect(dataName(value)).toBe(false);
   });
 });

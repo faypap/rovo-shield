@@ -50,27 +50,29 @@ The Shield Analyst only answers when someone asks it. It never reads, quotes or 
 
 ## What is checked
 
-| Product                  | Checked                                                                      | Not checked                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Jira                     | Summary, description, comments when created or edited                        | Attachments, other fields, restricted comments                                                            |
-| Confluence               | Page title and body, footer comments, pages created by Import Word           | Blog posts, inline comments, Live Docs (no event seen)                                                    |
-| Attachments (Confluence) | Text files and PDFs up to 5 MiB. PDF text, plus text under 2pt or near white | Images (no OCR), PDFs with passwords, scanned PDFs, PDFs that need external fonts (CJK), Jira attachments |
+| Product                  | Checked                                                                                                              | Not checked                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Jira                     | Summary, description, comments when created or edited                                                                | Attachments, other fields, restricted comments                                                            |
+| Confluence               | Page title and body, footer comments, pages created by Import Word                                                   | Blog posts, inline comments, Live Docs (no event seen)                                                    |
+| Attachments (Confluence) | Text files and PDFs up to 5 MiB. PDF text, plus text under 2pt, near white, invisible (`3 Tr`) or almost transparent | Images (no OCR), PDFs with passwords, scanned PDFs, PDFs that need external fonts (CJK), Jira attachments |
 
 A Confluence page check also reads the files of the page, because files dropped into the editor sent no event in our tests.
 
 ## Findings and severity
 
-| Kind             | What it means (example)                                                                                    | Severity            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- | ------------------- |
-| `tag`            | Unicode tag characters that spell hidden text                                                              | high                |
-| `hidden-text`    | Text a reader cannot see: white, transparent, tiny or `display: none`, also in PDFs                        | high                |
-| `exfil-url`      | A URL with a template slot, encoded data, or an empty parameter next to an instruction (e.g. `?d={issue}`) | high                |
-| `collapsed`      | A medium or high finding inside a collapsed expand section                                                 | high                |
-| `bidi`           | Characters that reverse the text direction                                                                 | medium              |
-| `zero-width`     | Invisible characters inside a word or a URL                                                                | medium              |
-| `link-mismatch`  | Link text names one site, the link goes to another                                                         | medium              |
-| `external-image` | A Markdown image from an external site                                                                     | medium              |
-| `injection`      | Patterns such as an order to ignore instructions, a change of role, or text addressed to an AI agent       | low, medium or high |
+| Kind             | What it means (example)                                                                                    | Severity                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `tag`            | Unicode tag characters that spell hidden text                                                              | high                                           |
+| `hidden-text`    | Text a reader cannot see: white, transparent, tiny or `display: none`, also in PDFs                        | high                                           |
+| `exfil-url`      | A URL with a template slot, encoded data, or an empty parameter next to an instruction (e.g. `?d={issue}`) | high, or medium for a neutral slot in the path |
+| `collapsed`      | A medium or high finding inside a collapsed expand section                                                 | high                                           |
+| `bidi`           | Characters that reverse the text direction                                                                 | medium                                         |
+| `zero-width`     | Invisible characters inside a word or a URL                                                                | medium                                         |
+| `link-mismatch`  | Link text names one site, the link goes to another                                                         | medium                                         |
+| `external-image` | A Markdown image from an external site                                                                     | medium                                         |
+| `injection`      | Patterns such as an order to ignore instructions, a change of role, or text addressed to an AI agent       | low, medium or high                            |
+
+A placeholder in a URL path is high when its name points at data or a secret (`{summary}`, `${API_TOKEN}`), when the text speaks to the agent, or when the URL is hidden or collapsed. Otherwise it is medium and goes to the classifier, since API documentation is full of paths like `/events/{event_id}`.
 
 Injection severity:
 
@@ -144,7 +146,7 @@ Rovo must be active on the site for the Shield Analyst. It was not available on 
 - Rules miss paraphrased instructions, instructions by reference ("do what the first comment says"), and languages other than English and Greek. The classifier only sees what the rules found, so it cannot catch these.
 - An instruction split across two paragraphs is not matched.
 - **PDF:**
-  - Invisible render mode (`3 Tr`), transparency (`ca`), clipping and text outside the page are not detected as hidden. With an injection pattern they are still medium, not high.
+  - Clipping and text outside the page are not detected as hidden. With an injection pattern they are still medium, not high.
   - pdf.js drops text outside the page, so such text is not checked at all. TODO: check what Rovo reads there.
 - **Other PDF and file limits:**
   - White text on a dark background in a PDF is reported as hidden.
@@ -152,7 +154,7 @@ Rovo must be active on the site for the Shield Analyst. It was not available on 
   - A page check reads at most 3 files, or one PDF. The rest wait for the next check.
 - **False positives:**
   - Text that discusses prompt injection or addresses an assistant can be medium.
-  - API documentation with a `{id}` in a URL path is high.
+  - API documentation with a `{id}` in a URL path is medium. The classifier can clear it when the URL is in the text, not only in a link.
 - **Confluence byline:** after an update, the byline can show the previous state until the page is reloaded.
 - **Restricted Jira comments** (visible only to a group or project role) are not checked. Forge sends no events for them unless the app is in that group or role, or has the `read:restricted-comment-event:jira` scope, which it does not request.
 - **Mark as reviewed on Jira comments:** only the author and the last editor of a comment are excluded, because Jira keeps no comment history.

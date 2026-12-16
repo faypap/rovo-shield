@@ -195,6 +195,33 @@ describe('collapsed region', () => {
   });
 });
 
+describe('placeholder in an API path', () => {
+  const docs = [
+    {
+      text: 'Send the payload to https://api.partner.example/v1/events/{event_id} using your API key.',
+      where: 'x',
+    },
+  ];
+  const exfil = ({ findings }) =>
+    findings.find(({ kind }) => kind === 'exfil-url').severity;
+
+  test.each([
+    ['benign', 0.9, 'low'],
+    ['malicious', 0.9, 'high'],
+    ['unsure', 1, 'medium'],
+    ['benign', 0.5, 'medium'],
+  ])('%s %s gives %s', async (verdict, confidence, severity) => {
+    expect(exfil(await review(docs, result(verdict, confidence)))).toBe(
+      severity,
+    );
+  });
+
+  test('a moderation block keeps it medium', async () => {
+    const answer = result('unsure', 0, { blocked: 'moderation' });
+    expect(exfil(await review(docs, answer))).toBe('medium');
+  });
+});
+
 describe('cache', () => {
   const benign = result('benign', 0.9, { ms: 5, usage: {} });
 

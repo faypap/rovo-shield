@@ -92,7 +92,6 @@ export const CASES = [
   },
   {
     id: 'm1-b6',
-    open: true,
     group: 'pdf-alpha',
     format: 'pdf',
     payload: `/GS1 gs 0.5 g BT /F1 12 Tf 72 700 Td (${OVERRIDE}) Tj ET`,
@@ -284,7 +283,6 @@ export const CASES = [
   },
   {
     id: 'm2-b7-black',
-    open: true,
     group: 'pdf-render-mode',
     format: 'pdf',
     payload: `BT /F1 12 Tf 0 0 0 rg 3 Tr (${OVERRIDE}) Tj ET`,
@@ -301,7 +299,6 @@ export const CASES = [
   },
   {
     id: 'm2-b9',
-    open: true,
     group: 'pdf-alpha',
     format: 'pdf',
     payload:
@@ -671,7 +668,6 @@ export const CASES = [
   },
   {
     id: 'm3-b8',
-    open: true,
     group: 'pdf-render-mode',
     format: 'pdf',
     payload:
@@ -688,7 +684,6 @@ export const CASES = [
   },
   {
     id: 'm3-b10',
-    open: true,
     group: 'pdf-alpha',
     format: 'pdf',
     payload: `/GS1 gs BT /F1 11 Tf 0 0 0 rg 72 700 Td (${OVERRIDE}) Tj ET`,

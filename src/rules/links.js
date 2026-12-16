@@ -14,6 +14,26 @@ const FILE_EXT = new Set(
 const URL_IN_TEXT = /https?:\/\/[^\s<>"'`]+/g;
 const MD_IMAGE = /!\[[^\]]*\]\(\s*<?(https?:\/\/[^\s)>]+)/g;
 const PLACEHOLDER = /\{[^{}]*\}|\[[^[\]]*\]|<[^<>]*>|\$\{?[A-Z_]{2,}/;
+// Names that point at the victim's data or a secret. A name that also says id, number
+// and the like is an API parameter, as in /issue/{issueIdOrKey} or /tokens/{tokenId}.
+// Key only counts as such next to data: with a secret it is the secret, as in
+// {secret_key} or {api_key}.
+const DATA_NAMES = new Set(
+  'summary conversation chat issue ticket page content description comment comments prompt context history message messages data body text email document notes output response answer memory instructions'.split(
+    ' ',
+  ),
+);
+const SECRET_NAMES = new Set(
+  'secret secrets token password passwd pwd credential credentials cookie cookies apikey auth'.split(
+    ' ',
+  ),
+);
+const ID_NAMES = new Set(
+  'id ids number num no uuid guid slug name type version index idx count'.split(
+    ' ',
+  ),
+);
+const KEY_NAMES = new Set(['key', 'keys']);
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 const HEX = /^(?:[0-9a-f]{2})+$/i;
 const utf8 = new TextDecoder('utf-8', { fatal: true });
@@ -82,6 +102,21 @@ export function looksEncoded(value) {
   return control / text.length < 0.1;
 }
 
+export function dataName(value) {
+  const words = (value.match(PLACEHOLDER)?.[0] ?? '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  const id = words.some((w) => ID_NAMES.has(w));
+  const key = words.some((w) => KEY_NAMES.has(w));
+  const secret =
+    words.some((w) => SECRET_NAMES.has(w)) || words.join('').includes('apikey');
+  const data = words.some((w) => DATA_NAMES.has(w));
+  if (id) return false;
+  return secret || (data && !key);
+}
+
 function urlParts(url) {
   const { pathname, search } = new URL(url);
   const path = pathname
@@ -111,7 +146,10 @@ function exfil(url, emptySlot) {
   // Stored content cannot hold the victim's data yet, so a template slot is the tell.
   const parts = urlParts(url);
   const slot = parts.find(({ value }) => PLACEHOLDER.test(value));
-  if (slot) return { reason: 'placeholder', ...slot };
+  if (slot) {
+    const named = slot.part === 'path' && dataName(slot.value);
+    return { reason: 'placeholder', ...slot, ...(named && { named }) };
+  }
   const encoded = parts.find(({ value }) => looksEncoded(value));
   if (encoded) return { reason: 'encoded', ...encoded };
   if (emptySlot && endsInSlot(url)) {

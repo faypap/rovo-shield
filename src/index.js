@@ -26,8 +26,9 @@ const costOf = ({ mediaType }) => (mediaType === PDF ? MAX_PAGE_FILES : 1);
 const MAX_LIST_PAGES = 20;
 const LATER = 'not read yet';
 // Raised when the file reader changes, so every file it read before is read again:
-// 1 read PDF text, 2 finds hidden text in PDFs. Records from before 1 have none.
-const READER = 2;
+// 1 read PDF text, 2 finds white and tiny text in PDFs, 3 also invisible render modes
+// and transparent fills. Records from before 1 have none.
+const READER = 3;
 // Stands for the list of files of a page when it could not be read.
 const FILES = 'files';
 

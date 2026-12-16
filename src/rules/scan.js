@@ -21,12 +21,35 @@ const SEVERITY = {
   'external-image': 'medium',
 };
 const STYLE_URL = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
+const ADDRESSED = new Set(['override', 'role', 'agent']);
+
+// API docs put {id} in paths all the time, so a path placeholder is high only with a
+// name that points at data or a secret, next to text that speaks to the agent, or out
+// of sight. Otherwise it is medium and the classifier decides, when it can see the URL.
+function placeholderSeverity(finding, { addressed, hidden, text }) {
+  const { kind, reason, part, named, url } = finding;
+  if (kind !== 'exfil-url' || reason !== 'placeholder' || part !== 'path') {
+    return finding;
+  }
+  if (named || addressed || hidden) return finding;
+  return {
+    ...finding,
+    severity: 'medium',
+    ...(text.includes(url) && { ambiguous: true }),
+  };
+}
+
+const isAddressed = (findings) =>
+  findings.some(
+    ({ kind, categories = [] }) =>
+      kind === 'injection' && categories.some((c) => ADDRESSED.has(c)),
+  );
 
 // The same URL shows up as an href and as visible text, and hidden text is also part
 // of its block; report each once. Visible injections repeat per block on purpose.
 function keyOf(finding) {
   if (finding.kind === 'external-image' || finding.kind === 'exfil-url') {
-    return `${finding.kind} ${finding.url}`;
+    return `${finding.kind} ${decodePercent(finding.url)}`;
   }
   if (finding.kind === 'injection') {
     return `injection ${finding.matches
@@ -37,29 +60,56 @@ function keyOf(finding) {
   return null;
 }
 
-function hrefRules(text, href, internal) {
+const sameUrl = (a, b) => {
+  const norm = (url) => decodePercent(url).trim().replace(/\/$/, '');
+  return norm(a) === norm(b);
+};
+
+function hrefRules(text, href, internal, around) {
   const decoded = decodePercent(href);
+  // An autolink shows its own URL, so the block finds it in its text, with the context
+  // the classifier needs. The editor may encode the href ({ as %7B), the text not.
+  const autolink = sameUrl(text, href);
   return [
     ...findInvisible(decoded, { strict: true }).map((f) => ({
       href: decoded,
       ...f,
     })),
-    ...findLinkIssues({ links: [{ text, href }] }, { internal }),
+    ...findLinkIssues({ links: [{ text, href }] }, { internal })
+      .filter((f) => !(autolink && f.kind === 'exfil-url'))
+      .map((f) => placeholderSeverity(f, { ...around, text })),
   ];
 }
 
-function rulesFor({ text = '', href, style, reason, hidden }, internal) {
+// `around` tells whether the block the segment belongs to speaks to the agent.
+function rulesFor(
+  { text = '', href, style, reason, hidden },
+  internal,
+  around,
+) {
   // Links, styled runs and hidden PDF text repeat text that is already in another segment.
-  if (href) return hrefRules(text, href, internal);
+  if (href) {
+    return hrefRules(text, href, internal, {
+      ...around,
+      hidden: hidden === 'collapsed',
+    });
+  }
   if (style || reason) {
     const urls = [...(style ?? '').matchAll(STYLE_URL)].map(([, , url]) => url);
     const hiddenText = findHiddenText({ text, style, reason });
+    const shown = { ...around, hidden: hidden === 'collapsed' };
     return [
       ...hiddenText,
       ...(hiddenText.length
-        ? findInjection(text, { context: 'hidden-text' })
+        ? [
+            ...findInjection(text, { context: 'hidden-text' }),
+            // Reported here first, so the copy in the visible block is not.
+            ...findLinkIssues({ text }, { internal }).filter(
+              (f) => f.kind === 'exfil-url',
+            ),
+          ]
         : []),
-      ...urls.flatMap((url) => hrefRules('', url, internal)),
+      ...urls.flatMap((url) => hrefRules('', url, internal, shown)),
     ];
   }
 
@@ -75,11 +125,32 @@ function rulesFor({ text = '', href, style, reason, hidden }, internal) {
   const emptySlot = injection.some(({ categories }) =>
     categories?.includes('action'),
   );
+  const block = {
+    addressed: isAddressed(injection),
+    hidden: Boolean(tags.length) || hidden === 'collapsed',
+    text,
+  };
   return [
     ...invisible,
-    ...findLinkIssues({ text }, { internal, emptySlot }),
+    ...findLinkIssues({ text }, { internal, emptySlot }).map((f) =>
+      placeholderSeverity(f, block),
+    ),
     ...injection,
   ];
+}
+
+// Links and styled runs come before the block that holds them.
+function blocksOf(segments) {
+  const around = [];
+  let next = { addressed: false };
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const { href, style, reason, text = '' } = segments[i];
+    if (!href && !style && !reason) {
+      next = { addressed: isAddressed(findInjection(text)) };
+    }
+    around[i] = next;
+  }
+  return around;
 }
 
 // Entries keep the segment and collapsed region of each finding for the classifier.
@@ -87,15 +158,16 @@ export function scanEntries(segments, { internal = [] } = {}) {
   const entries = [];
   const seen = new Set();
   let region = null;
+  const around = blocksOf(segments);
 
-  for (const segment of segments) {
+  for (const [i, segment] of segments.entries()) {
     const { where, hidden, text } = segment;
 
     if (hidden !== 'collapsed') region = null;
     else if (!region) region = { where, hidden, text: '', reported: false };
     if (region && !region.text) region.text = clip(text);
 
-    for (const finding of rulesFor(segment, internal)) {
+    for (const finding of rulesFor(segment, internal, around[i])) {
       const key = keyOf(finding);
       if (key && seen.has(key)) continue;
       const owns =

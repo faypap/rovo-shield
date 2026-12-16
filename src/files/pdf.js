@@ -64,10 +64,11 @@ const glyphText = (glyphs) =>
 // them, so they cannot be matched to operators. The operators give both: the size is
 // the font size through the text matrix and the CTM, the same transform as a text item,
 // and pdf.js turns every fill (rg, g, k, sc, scn) into setFillRGBColor with a hex value.
-// A pattern fill is unknown and never counts as white.
+// A pattern fill is unknown and never counts as white. The render mode (Tr) and the fill
+// alpha (ca, from an ExtGState) are part of the graphics state, so q and Q keep them.
 export function textRuns({ fnArray, argsArray }) {
   const stack = [];
-  let state = { ctm: IDENTITY, fill: '#000000', size: 0 };
+  let state = { ctm: IDENTITY, fill: '#000000', size: 0, mode: 0, alpha: 1 };
   let tm = IDENTITY;
   let broken = true;
   const runs = [];
@@ -97,6 +98,14 @@ export function textRuns({ fnArray, argsArray }) {
       case OPS.setFillColorN:
         state = { ...state, fill: null };
         break;
+      case OPS.setTextRenderingMode:
+        state = { ...state, mode: args[0] };
+        break;
+      case OPS.setGState: {
+        const ca = args[0]?.find(([key]) => key === 'ca');
+        if (ca && Number.isFinite(ca[1])) state = { ...state, alpha: ca[1] };
+        break;
+      }
       case OPS.setFont:
         state = { ...state, size: Math.abs(args[1]) };
         break;
@@ -112,6 +121,8 @@ export function textRuns({ fnArray, argsArray }) {
           text: glyphText(args[0]),
           size: state.size * Math.hypot(c, d),
           fill: state.fill,
+          mode: state.mode,
+          alpha: state.alpha,
           broken,
         });
         broken = false;
@@ -127,8 +138,8 @@ export function textRuns({ fnArray, argsArray }) {
 export function hiddenRuns(runs) {
   const hidden = [];
   let last = null;
-  for (const { text, size, fill, broken } of runs) {
-    const reason = pdfHiddenReason({ size, fill });
+  for (const { text, broken, ...run } of runs) {
+    const reason = pdfHiddenReason(run);
     if (!reason) {
       last = null;
       continue;

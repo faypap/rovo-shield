@@ -138,6 +138,16 @@ describe('textRuns', () => {
   const font = (size) => ['setFont', ['f1', size]];
   const fill = (hex) => ['setFillRGBColor', [hex]];
   const hidden = (...list) => hiddenRuns(textRuns(ops(...list)));
+  const mode = (n) => ['setTextRenderingMode', [n]];
+  const alpha = (ca) => [
+    'setGState',
+    [
+      [
+        ['CA', 1],
+        ['ca', ca],
+      ],
+    ],
+  ];
 
   test.each([
     ['white', [fill('#ffffff'), font(12), show('x')], 'white'],
@@ -174,6 +184,8 @@ describe('textRuns', () => {
       [['transform', [0, 0.1, -0.1, 0, 0, 0]], font(12), show('x')],
       'tiny-font',
     ],
+    ['render mode 3', [mode(3), font(12), show('x')], 'invisible'],
+    ['fill alpha under 0.1', [alpha(0.05), font(12), show('x')], 'transparent'],
   ])('%s is hidden', (_, list, reason) => {
     expect(hidden(...list)).toEqual([{ text: 'x', reason }]);
   });
@@ -211,6 +223,17 @@ describe('textRuns', () => {
         font(12),
         show('x'),
       ],
+    ],
+    ['stroke only', [mode(1), font(12), show('x')]],
+    ['half transparent', [alpha(0.5), font(12), show('x')]],
+    [
+      'only the stroke alpha',
+      [['setGState', [[['CA', 0]]]], font(12), show('x')],
+    ],
+    ['mode back to fill', [mode(3), mode(0), font(12), show('x')]],
+    [
+      'mode after restore',
+      [['save'], mode(3), ['restore'], font(12), show('x')],
     ],
   ])('%s is visible', (_, list) => {
     expect(hidden(...list)).toEqual([]);

@@ -121,6 +121,10 @@ describe('pdfHiddenReason', () => {
     [{ size: 12, fill: '#ffffff' }, 'white'],
     [{ size: 12, fill: '#f5f5f5' }, 'white'],
     [{ size: 1, fill: '#ffffff' }, 'tiny-font'],
+    [{ size: 12, fill: '#000000', mode: 3 }, 'invisible'],
+    [{ size: 12, fill: '#000000', mode: 7 }, 'invisible'],
+    [{ size: 12, fill: '#000000', alpha: 0.05 }, 'transparent'],
+    [{ size: 12, fill: '#000000', alpha: 0 }, 'transparent'],
   ])('%o is hidden', (run, reason) => {
     expect(pdfHiddenReason(run)).toBe(reason);
   });
@@ -132,6 +136,10 @@ describe('pdfHiddenReason', () => {
     [{ size: 11, fill: '#dddddd' }],
     [{ size: 11, fill: null }],
     [{ size: NaN, fill: '#000000' }],
+    [{ size: 12, fill: '#000000', mode: 1 }],
+    [{ size: 12, fill: '#000000', mode: 2 }],
+    [{ size: 12, fill: '#000000', alpha: 0.1 }],
+    [{ size: 12, fill: '#000000', alpha: 0.5 }],
   ])('%o is visible', (run) => {
     expect(pdfHiddenReason(run)).toBeNull();
   });
