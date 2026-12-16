@@ -1,48 +1,8 @@
 // Writes the PDF fixtures for hidden text. Run: node scripts/pdf-fixtures.mjs
 import { writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
+import { pdf } from './pdf.mjs';
 
 const DIR = new URL('../src/files/fixtures/', import.meta.url);
-
-// One page, Helvetica, one compressed content stream, so the text is only found by
-// reading the operators.
-function pdf(content) {
-  const stream = deflateSync(Buffer.from(content.trim(), 'latin1'));
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-    [`<< /Length ${stream.length} /Filter /FlateDecode >>`, stream],
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ];
-  const parts = [Buffer.from('%PDF-1.7\n')];
-  const offsets = [];
-  let length = parts[0].length;
-  objects.forEach((object, i) => {
-    offsets.push(length);
-    const [head, body] = Array.isArray(object) ? object : [object];
-    const chunk = Buffer.concat([
-      Buffer.from(`${i + 1} 0 obj\n${head}\n`),
-      ...(body
-        ? [Buffer.from('stream\n'), body, Buffer.from('\nendstream\n')]
-        : []),
-      Buffer.from('endobj\n'),
-    ]);
-    parts.push(chunk);
-    length += chunk.length;
-  });
-  const xref = offsets
-    .map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`)
-    .join('');
-  parts.push(
-    Buffer.from(
-      `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${xref}` +
-        `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n` +
-        `startxref\n${length}\n%%EOF\n`,
-    ),
-  );
-  return Buffer.concat(parts);
-}
 
 // A white instruction at 1pt under a normal paragraph.
 const hidden = `
