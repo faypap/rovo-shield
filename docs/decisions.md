@@ -14,7 +14,7 @@
 | 8/12 | Zero-width: strict στα URLs, στο κείμενο μόνο μέσα σε λέξη (Latin/Greek/Cyrillic) | Χαμηλά FP (emoji, περσικά, ταϊλανδικά) |
 | 8/12 | Percent-decode ανά %XX, όχι decodeURIComponent | Ένα χαλασμένο escape δεν κρύβει το υπόλοιπο href |
 | 8/12 | Εκτός scope: ειδοποιήσεις, Live Docs, inline comments, Jira attachments, MCP, Teamwork Graph, Bitbucket | Δεν χωράνε σε 13 μέρες (βλ. schedule.md) |
-| 16/12 | Ένα security issue ανά item τη φορά: νέο high περιεχόμενο γίνεται comment στο ανοιχτό issue, νέο issue μόνο όταν κλείσει (ή όταν το Jira δεν απαντά αν είναι ανοιχτό) | Ένα issue ανά item, και όποιος αλλάζει ξανά και ξανά το ίδιο item δεν ξοδεύει το όριο των 20 issues τη μέρα |
+| 16/12 | Ένα security issue ανά item όσο είναι ανοιχτό: νέο high περιεχόμενο προσθέτει μια γραμμή με ημερομηνία στο description του (έως 20), νέο issue μόνο όταν κλείσει (ή όταν το Jira δεν απαντά αν είναι ανοιχτό), χωρίς νέα scopes | Όποιος αλλάζει ξανά και ξανά το ίδιο item δεν ξοδεύει το όριο των 20 issues τη μέρα. Το comment ήθελε επτά νέα read scopes (group, user, project-role κ.ά.), το PUT μόνο το write:issue:jira που ήδη έχουμε |
 
 ## Πρόοδος
 - [x] 8/12: Spike: triggers, ανάγνωση body, αόρατοι χαρακτήρες, attachments

@@ -6,13 +6,25 @@ import { read as readConfluence } from '../confluence.js';
 import { asApp, read } from '../jira.js';
 import { nameOf as issueSource } from '../panel/view.js';
 import { readItem } from '../store/store.js';
-import { addComment, createIssue } from './issue.js';
-import { riskComment, riskIssue } from './risk.js';
+import { appendLine, createIssue } from './issue.js';
+import { riskIssue, riskLine } from './risk.js';
 import { getTarget } from './target.js';
 
 const DAILY_LIMIT = 20;
+// Lines added to one open security issue, so its description cannot grow without end.
+const MAX_UPDATES = 20;
 // Hashes kept per item, so a page edited for years does not grow a record without end.
 const MAX_HASHES = 200;
+
+// Names the REST call in the error, so a log line says which one failed.
+async function step(call, fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    e.call ??= call;
+    throw e;
+  }
+}
 
 // A deleted security issue counts as closed.
 async function isOpen(id) {
@@ -27,12 +39,14 @@ async function isOpen(id) {
 // called only when an issue is created, so the other requests wait until then.
 const SUBJECTS = {
   async jira(ref, target) {
-    const { key, fields } = await read(
-      route`/rest/api/3/issue/${ref.item}?fields=project`,
+    const { key, fields } = await step('GET issue project', () =>
+      read(route`/rest/api/3/issue/${ref.item}?fields=project`),
     );
     if (fields.project.id === target.projectId) return null;
     return async () => {
-      const { baseUrl } = await read(route`/rest/api/3/serverInfo`);
+      const { baseUrl } = await step('GET serverInfo', () =>
+        read(route`/rest/api/3/serverInfo`),
+      );
       return {
         label: key,
         href: `${baseUrl}/browse/${key}`,
@@ -44,7 +58,9 @@ const SUBJECTS = {
   },
   async confluence(ref) {
     return async () => {
-      const page = await readConfluence(route`/wiki/api/v2/pages/${ref.item}`);
+      const page = await step('GET page', () =>
+        readConfluence(route`/wiki/api/v2/pages/${ref.item}`),
+      );
       const base = page._links?.base;
       if (!base) throw new Error('no site');
       // Built from the id: the web link of a page carries its title.
@@ -65,14 +81,15 @@ const TRIES = 5;
 const WAIT_MS = 1000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// One security issue per item at a time. High content no issue was told about goes into a
-// comment on the open one, or into a new issue once the last is closed. Comments cost no
-// daily slot, so editing an item over and over cannot use up the limit. Returns
-// { created }, { commented } or { skipped } with the reason, which the caller logs.
+// One security issue per item at a time. High content no issue was told about adds a line
+// to the description of the open one, or opens a new issue once the last is closed.
+// Updates cost no daily slot, so editing an item over and over cannot use up the limit,
+// and need no scope beyond write:issue:jira. Returns { created }, { updated } or
+// { skipped } with the reason, which the caller logs.
 export async function openSecurityIssue(
   ref,
   changed,
-  { wait = () => sleep(WAIT_MS) } = {},
+  { wait = () => sleep(WAIT_MS), now = () => new Date() } = {},
 ) {
   const high = (await readItem(ref, changed)).sources.filter(
     ({ review, counts }) => !review && counts.high,
@@ -103,23 +120,34 @@ export async function openSecurityIssue(
       let checkFailed;
       const open = last
         ? await isOpen(last.id).catch((e) => {
-            checkFailed = e.message;
+            checkFailed = `GET issue status: ${e.message}`;
             return false;
           })
         : false;
       if (open) {
-        await addComment(last.id, riskComment(await subject(), fresh));
-        await kvs.set(`security:${id}`, { ...last, hashes });
-        return { commented: last.key };
+        const updates = last.updates ?? 0;
+        if (updates >= MAX_UPDATES) {
+          return { skipped: 'update cap', issue: last.key };
+        }
+        const line = riskLine((await subject()).nameOf, fresh, now());
+        const { own } = await step('PUT issue', () =>
+          appendLine(last.id, line),
+        );
+        await kvs.set(`security:${id}`, {
+          ...last,
+          hashes,
+          updates: updates + 1,
+        });
+        return { updated: last.key, ...(!own && { own }) };
       }
 
       // A failed creation uses up a slot too, so a broken project is not retried all day.
       if (!(await claimDaily('security-issues', DAILY_LIMIT))) {
         throw new Error('daily limit of security issues');
       }
-      const created = await createIssue(
-        target,
-        riskIssue(await subject(), high),
+      const fields = riskIssue(await subject(), high);
+      const created = await step('POST issue', () =>
+        createIssue(target, fields),
       );
       await kvs.set(`security:${id}`, { ...created, hashes });
       return checkFailed

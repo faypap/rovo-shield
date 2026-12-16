@@ -27,13 +27,8 @@ export function riskIssue({ label, href, place, view, nameOf }, sources) {
   };
 }
 
-// New high content of an item whose security issue is still open, in the same words.
-export function riskComment({ label, place, view, nameOf }, sources) {
-  const more = sources.length - MAX_SOURCES;
-  return [
-    `Rovo Shield found more high risk content in ${label}. The content is not repeated here.`,
-    ...sources.slice(0, MAX_SOURCES).map((source) => lineOf(nameOf, source)),
-    ...(more > 0 ? [`${more} more not listed`] : []),
-    `Check the findings in the Rovo Shield ${view} of the ${place}.`,
-  ];
+// One line per update of an open security issue, in the same words as its body.
+export function riskLine(nameOf, sources, date) {
+  const parts = sources.map((source) => lineOf(nameOf, source));
+  return `${date.toISOString().slice(0, 10)} more high risk content: ${parts.join('; ')}`;
 }

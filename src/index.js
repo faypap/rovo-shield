@@ -301,19 +301,20 @@ export async function onConfluence(event) {
 // One line for every security issue created or not created for high content.
 async function security(ref, source, id, changed) {
   try {
-    const { created, commented, skipped, issue, openCheckFailed, last } =
+    const { created, updated, own, skipped, issue, openCheckFailed, last } =
       await openSecurityIssue(ref, changed);
     if (created) {
       report(source, id, {
         created: created.key,
         ...(openCheckFailed && { openCheckFailed, last }),
       });
-    } else if (commented) report(source, id, { commented });
-    else if (skipped !== 'no high') {
+    } else if (updated) {
+      report(source, id, { updated, ...(own === false && { own }) });
+    } else if (skipped !== 'no high') {
       report(source, id, { skipped, ...(issue && { issue }) });
     }
   } catch (e) {
-    report(source, id, { error: e.message });
+    report(source, id, { error: e.message, ...(e.call && { call: e.call }) });
   }
 }
 

@@ -1,8 +1,9 @@
 import { route } from '@forge/api';
-import { asApp } from '../jira.js';
+import { asApp, read } from '../jira.js';
 import { report } from '../log.js';
 import { clip } from '../text.js';
-import { rememberOwn } from './own.js';
+import { isOwn, rememberOwn } from './own.js';
+import { issueSegments } from '../segments/adf.js';
 
 // A paragraph is a string, or { text, href } for a link.
 function paragraph(item) {
@@ -56,11 +57,23 @@ export async function createIssue(
   return { id, key };
 }
 
-export async function addComment(issueId, paragraphs) {
-  const res = await asApp(route`/rest/api/3/issue/${issueId}/comment`, {
-    method: 'POST',
+// Adds one paragraph to the description of an issue we created. The own mark moves to
+// the new text only if the old one was still ours: text a person added stays checked.
+export async function appendLine(id, line) {
+  const { fields } = await read(
+    route`/rest/api/3/issue/${id}?fields=summary,description`,
+  );
+  const ours = await isOwn(id, issueSegments(fields));
+  const description = {
+    ...fields.description,
+    content: [...(fields.description?.content ?? []), paragraph(line)],
+  };
+  const res = await asApp(route`/rest/api/3/issue/${id}`, {
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ body: doc(paragraphs) }),
+    body: JSON.stringify({ fields: { description } }),
   });
   if (!res.ok) throw new Error(`${res.status} ${clip(await res.text())}`);
+  if (ours) await rememberOwn(id);
+  return { own: ours };
 }

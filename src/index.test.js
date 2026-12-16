@@ -226,6 +226,21 @@ test('a scan can open a security issue, deleting a comment cannot', async () => 
   expect(openSecurityIssue).toHaveBeenCalledTimes(1);
 });
 
+test('a failed security call is logged with its name', async () => {
+  openSecurityIssue.mockRejectedValue(
+    Object.assign(new Error('401 Unauthorized; scope does not match'), {
+      call: 'PUT issue',
+    }),
+  );
+  await onJira({ issue });
+  expect(lines().at(-1)).toEqual({
+    source: 'jira:security',
+    id: 'KAN-1',
+    error: '401 Unauthorized; scope does not match',
+    call: 'PUT issue',
+  });
+});
+
 test('a failed security issue is logged', async () => {
   openSecurityIssue.mockRejectedValue(new Error('daily limit'));
   await onJira({ issue });
@@ -237,14 +252,26 @@ test('a failed security issue is logged', async () => {
 
 test.each([
   [{ created: { id: '901', key: 'SEC-1' } }, { created: 'SEC-1' }],
-  [{ commented: 'SEC-1' }, { commented: 'SEC-1' }],
+  [{ updated: 'SEC-1' }, { updated: 'SEC-1' }],
+  [
+    { updated: 'SEC-1', own: false },
+    { updated: 'SEC-1', own: false },
+  ],
+  [
+    { skipped: 'update cap', issue: 'SEC-1' },
+    { skipped: 'update cap', issue: 'SEC-1' },
+  ],
   [
     {
       created: { id: '902', key: 'SEC-2' },
-      openCheckFailed: '500',
+      openCheckFailed: 'GET issue status: 500',
       last: 'SEC-1',
     },
-    { created: 'SEC-2', openCheckFailed: '500', last: 'SEC-1' },
+    {
+      created: 'SEC-2',
+      openCheckFailed: 'GET issue status: 500',
+      last: 'SEC-1',
+    },
   ],
   [
     { skipped: 'no project in the settings' },

@@ -101,18 +101,18 @@ Low findings are listed in the panel but do not flag the issue or page.
 
 ## Permissions
 
-| Scope                                                                        | Why                                                                                                                                                |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:jira-work`                                                             | Read issues, comments and the changelog. Check permissions. List projects and issue types for the settings                                         |
-| `read:issue:jira`                                                            | Required by the create issue API together with `write:issue:jira`                                                                                  |
-| `write:issue:jira`                                                           | Set the label and create security issues                                                                                                           |
-| `write:issue.property:jira`                                                  | Write the `rovoShield` issue property                                                                                                              |
-| `write:comment:jira`, `write:comment.property:jira`, `write:attachment:jira` | Required by the create issue API, which returned 401 without them. The app also comments on its own open security issues. It writes no attachments |
-| `read:page:confluence`                                                       | Read pages, their versions and the current user's operations                                                                                       |
-| `read:comment:confluence`                                                    | Read footer comments                                                                                                                               |
-| `read:attachment:confluence`                                                 | List and read file metadata                                                                                                                        |
-| `read:confluence-content.all`, `read:confluence-content.summary`             | TODO: confirm which calls need them (file download uses the v1 content API)                                                                        |
-| `storage:app`                                                                | Forge storage (KVS)                                                                                                                                |
+| Scope                                                                        | Why                                                                                                          |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `read:jira-work`                                                             | Read issues, comments and the changelog. Check permissions. List projects and issue types for the settings   |
+| `read:issue:jira`                                                            | Required by the create issue API together with `write:issue:jira`                                            |
+| `write:issue:jira`                                                           | Set the label, create security issues and add lines to an open one                                           |
+| `write:issue.property:jira`                                                  | Write the `rovoShield` issue property                                                                        |
+| `write:comment:jira`, `write:comment.property:jira`, `write:attachment:jira` | Required by the create issue API, which returned 401 without them. The app writes no comments or attachments |
+| `read:page:confluence`                                                       | Read pages, their versions and the current user's operations                                                 |
+| `read:comment:confluence`                                                    | Read footer comments                                                                                         |
+| `read:attachment:confluence`                                                 | List and read file metadata                                                                                  |
+| `read:confluence-content.all`, `read:confluence-content.summary`             | TODO: confirm which calls need them (file download uses the v1 content API)                                  |
+| `storage:app`                                                                | Forge storage (KVS)                                                                                          |
 
 Checks and writes run as the app. Calls made for a person run as that person: permission checks, the project search in the settings, and the Shield Analyst actions, which read the issue or page as the user so that Jira and Confluence decide what the user may see. Mark as reviewed checks edit permission as the user. People who edited the content cannot review their own changes.
 
@@ -125,7 +125,7 @@ Checks and writes run as the app. Calls made for a person run as that person: pe
    - Choose a project and an issue type. Use a project that only your security team can see.
    - Use Send test issue to check that the app can create issues there.
    - Turn off stops new security issues.
-   - Each item has one security issue at a time: new high content while it is open becomes a comment on it, and only after it is closed does new high content open another issue.
+   - Each item has one security issue while it is open: new high content adds a dated line to its description (at most 20), and only after it is closed does new high content open another issue. This needs no scope beyond `write:issue:jira`.
 4. Find flagged issues with the label `prompt-injection-risk`, or with JQL `rovoShieldSeverity in ("high", "medium")`. The label and property are for search only. Anyone who can edit an issue can change them, so the app never reads them back.
 5. Use the Shield Analyst in Rovo chat: "Is KAN-25 safe to hand to an AI agent?" or "Is page 688129 safe?"
 
