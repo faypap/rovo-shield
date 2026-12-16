@@ -6,14 +6,15 @@ import { read as readConfluence } from '../confluence.js';
 import { asApp, read } from '../jira.js';
 import { nameOf as issueSource } from '../panel/view.js';
 import { readItem } from '../store/store.js';
-import { createIssue } from './issue.js';
-import { riskIssue } from './risk.js';
+import { addComment, createIssue } from './issue.js';
+import { riskComment, riskIssue } from './risk.js';
 import { getTarget } from './target.js';
 
 const DAILY_LIMIT = 20;
+// Hashes kept per item, so a page edited for years does not grow a record without end.
+const MAX_HASHES = 200;
 
-// A deleted security issue counts as closed. Any other error is thrown, because
-// guessing could open a second one.
+// A deleted security issue counts as closed.
 async function isOpen(id) {
   const res = await asApp(route`/rest/api/3/issue/${id}?fields=status`);
   if (res.status === 404) return false;
@@ -58,34 +59,74 @@ const SUBJECTS = {
   },
 };
 
-// Opens one security issue for an item with unreviewed high findings. Another one follows
-// only when the first is closed and there is high content it was not opened for.
-export async function openSecurityIssue(ref, changed) {
-  const target = await getTarget();
-  if (!target) return null;
+// Another event of the same item may hold the lock for a moment. Waiting keeps its high
+// content from being dropped when the holder read the item before that content was saved.
+const TRIES = 5;
+const WAIT_MS = 1000;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// One security issue per item at a time. High content no issue was told about goes into a
+// comment on the open one, or into a new issue once the last is closed. Comments cost no
+// daily slot, so editing an item over and over cannot use up the limit. Returns
+// { created }, { commented } or { skipped } with the reason, which the caller logs.
+export async function openSecurityIssue(
+  ref,
+  changed,
+  { wait = () => sleep(WAIT_MS) } = {},
+) {
   const high = (await readItem(ref, changed)).sources.filter(
     ({ review, counts }) => !review && counts.high,
   );
-  if (!high.length) return null;
+  if (!high.length) return { skipped: 'no high' };
+
+  const target = await getTarget();
+  if (!target) return { skipped: 'no project in the settings' };
 
   const subject = await SUBJECTS[ref.product](ref, target);
-  if (!subject) return null;
+  if (!subject) return { skipped: 'item is in the security project' };
 
   const id = `${ref.product}:${ref.item}`;
-  return withLock(`security-lock:${id}`, async () => {
-    const last = await kvs.get(`security:${id}`);
-    const hashes = high.map(({ hash }) => hash);
-    if (last) {
-      if (hashes.every((hash) => last.hashes.includes(hash))) return null;
-      if (await isOpen(last.id)) return null;
-    }
-    // A failed creation uses up a slot too, so a broken project is not retried all day.
-    if (!(await claimDaily('security-issues', DAILY_LIMIT))) {
-      throw new Error('daily limit of security issues');
-    }
-    const created = await createIssue(target, riskIssue(await subject(), high));
-    await kvs.set(`security:${id}`, { ...created, hashes });
-    return created;
-  });
+  for (let i = 0; i < TRIES; i++) {
+    if (i) await wait();
+    const result = await withLock(`security-lock:${id}`, async () => {
+      const last = await kvs.get(`security:${id}`);
+      const reported = last?.hashes ?? [];
+      const fresh = high.filter(({ hash }) => !reported.includes(hash));
+      if (!fresh.length) {
+        return { skipped: 'already reported', issue: last.key };
+      }
+      const hashes = [
+        ...new Set([...reported, ...fresh.map(({ hash }) => hash)]),
+      ].slice(-MAX_HASHES);
+
+      // If Jira cannot say, a second issue is better than new findings nobody sees.
+      let checkFailed;
+      const open = last
+        ? await isOpen(last.id).catch((e) => {
+            checkFailed = e.message;
+            return false;
+          })
+        : false;
+      if (open) {
+        await addComment(last.id, riskComment(await subject(), fresh));
+        await kvs.set(`security:${id}`, { ...last, hashes });
+        return { commented: last.key };
+      }
+
+      // A failed creation uses up a slot too, so a broken project is not retried all day.
+      if (!(await claimDaily('security-issues', DAILY_LIMIT))) {
+        throw new Error('daily limit of security issues');
+      }
+      const created = await createIssue(
+        target,
+        riskIssue(await subject(), high),
+      );
+      await kvs.set(`security:${id}`, { ...created, hashes });
+      return checkFailed
+        ? { created, openCheckFailed: checkFailed, last: last.key }
+        : { created };
+    });
+    if (result) return result;
+  }
+  return { skipped: 'another event held the lock' };
 }

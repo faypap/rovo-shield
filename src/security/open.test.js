@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { scanSegments } from '../rules/scan.js';
+import { KINDS, scanSegments } from '../rules/scan.js';
 
 const asApp = vi.fn();
 const asConfluence = vi.fn();
@@ -36,6 +36,9 @@ vi.mock('@forge/kvs', () => {
   };
 });
 const { openSecurityIssue } = await import('./open.js');
+const { viewItem } = await import('../panel/view.js');
+const { viewPage } = await import('../byline/view.js');
+const { issueSafety } = await import('../agent/action.js');
 const { saveTarget, clearTarget } = await import('./target.js');
 const { markReviewed, readItem, saveScan } = await import('../store/store.js');
 
@@ -64,8 +67,23 @@ const save = (source, text, severity = 'high', item = ref) =>
   });
 const posts = () =>
   asApp.mock.calls
-    .filter(([, options]) => options?.method === 'POST')
+    .filter(
+      ([path, options]) =>
+        options?.method === 'POST' && !path.endsWith('/comment'),
+    )
     .map(([, { body }]) => JSON.parse(body).fields);
+const comments = () =>
+  asApp.mock.calls
+    .filter(
+      ([path, options]) =>
+        options?.method === 'POST' && path.endsWith('/comment'),
+    )
+    .map(([path, { body }]) => ({
+      path,
+      texts: JSON.parse(body).body.content.map(
+        ({ content }) => content[0].text,
+      ),
+    }));
 const close = () => (jira.status = json(statusOf('done')));
 const statusOf = (key) => ({ fields: { status: { statusCategory: { key } } } });
 
@@ -76,8 +94,12 @@ beforeEach(async () => {
     project: '1',
     status: json(statusOf('new')),
     create: () => json({ id: `90${++n}`, key: `SEC-${n}` }),
+    comment: () => json({ id: '1' }),
   };
   asApp.mockReset().mockImplementation(async (path, options) => {
+    if (options?.method === 'POST' && path.endsWith('/comment')) {
+      return jira.comment();
+    }
     if (options?.method === 'POST') return jira.create();
     if (path.includes('fields=status')) return jira.status;
     if (path.includes('serverInfo')) {
@@ -91,7 +113,9 @@ beforeEach(async () => {
 describe('when', () => {
   test('high opens one issue in the chosen project', async () => {
     await save('body', ATTACK);
-    expect(await openSecurityIssue(ref)).toEqual({ id: '901', key: 'SEC-1' });
+    expect(await openSecurityIssue(ref)).toEqual({
+      created: { id: '901', key: 'SEC-1' },
+    });
     expect(posts()).toMatchObject([
       {
         project: { id: '100' },
@@ -103,28 +127,32 @@ describe('when', () => {
 
   test.each([['medium'], ['low']])('%s opens nothing', async (severity) => {
     await save('body', ATTACK, severity);
-    expect(await openSecurityIssue(ref)).toBeNull();
+    expect(await openSecurityIssue(ref)).toEqual({ skipped: 'no high' });
     expect(asApp).not.toHaveBeenCalled();
   });
 
   test('nothing without a project in the settings', async () => {
     await clearTarget();
     await save('body', ATTACK);
-    expect(await openSecurityIssue(ref)).toBeNull();
+    expect(await openSecurityIssue(ref)).toEqual({
+      skipped: 'no project in the settings',
+    });
     expect(asApp).not.toHaveBeenCalled();
   });
 
   test('reviewed high opens nothing', async () => {
     const { hash } = await save('body', ATTACK);
     await markReviewed(ref, { source: 'body', hash, reviewedBy: 'user-1' });
-    expect(await openSecurityIssue(ref)).toBeNull();
+    expect(await openSecurityIssue(ref)).toEqual({ skipped: 'no high' });
     expect(posts()).toEqual([]);
   });
 
   test('issues of the security project itself open nothing', async () => {
     jira.project = '100';
     await save('body', ATTACK);
-    expect(await openSecurityIssue(ref)).toBeNull();
+    expect(await openSecurityIssue(ref)).toEqual({
+      skipped: 'item is in the security project',
+    });
     expect(posts()).toEqual([]);
   });
 
@@ -136,7 +164,7 @@ describe('when', () => {
   });
 });
 
-describe('one issue per Jira issue', () => {
+describe('one issue per item at a time', () => {
   beforeEach(async () => {
     await save('body', ATTACK);
     await openSecurityIssue(ref);
@@ -146,21 +174,53 @@ describe('one issue per Jira issue', () => {
     expect(posts()).toHaveLength(count);
   };
 
-  test('the same content, also after closing', async () => {
-    await expectPosts(1);
-    close();
-    await expectPosts(1);
-  });
-
-  test('new content while the first is open', async () => {
+  test('new high content while the issue is open is a comment on it', async () => {
     await save('comment:7', 'worse');
-    await expectPosts(1);
+    expect(await openSecurityIssue(ref)).toEqual({ commented: 'SEC-1' });
+    expect(posts()).toHaveLength(1);
+    expect(comments()).toEqual([
+      {
+        path: '/rest/api/3/issue/901/comment',
+        texts: [
+          'Rovo Shield found more high risk content in KAN-25. The content is not repeated here.',
+          'Comment 7: Possible prompt injection',
+          'Check the findings in the Rovo Shield panel of the issue.',
+        ],
+      },
+    ]);
   });
 
-  test('new content after the first is closed opens another', async () => {
+  test('the comment is recorded, so the same content is not commented again', async () => {
+    await save('comment:7', 'worse');
+    await openSecurityIssue(ref);
+    expect(await openSecurityIssue(ref)).toEqual({
+      skipped: 'already reported',
+      issue: 'SEC-1',
+    });
+    expect(comments()).toHaveLength(1);
+  });
+
+  test('comments use no daily slot', async () => {
+    for (let i = 0; i < 25; i++) {
+      await save(`comment:${i}`, `worse ${i}`);
+      await openSecurityIssue(ref);
+    }
+    expect(comments()).toHaveLength(25);
+    expect(posts()).toHaveLength(1);
+    const other = { product: 'jira', item: '2' };
+    await save('body', ATTACK, 'high', other);
+    expect(await openSecurityIssue(other)).toMatchObject({
+      created: { key: 'SEC-2' },
+    });
+  });
+
+  test('new high content after the issue is closed opens a new issue', async () => {
     close();
     await save('body', 'worse');
-    await expectPosts(2);
+    expect(await openSecurityIssue(ref)).toMatchObject({
+      created: { key: 'SEC-2' },
+    });
+    expect(comments()).toEqual([]);
     await expectPosts(2);
   });
 
@@ -170,19 +230,90 @@ describe('one issue per Jira issue', () => {
     await expectPosts(2);
   });
 
-  test('an unknown state opens nothing', async () => {
+  test('when Jira cannot say whether it is open, a new issue is opened and said so', async () => {
     jira.status = failed(500);
     await save('body', 'worse');
-    await expect(openSecurityIssue(ref)).rejects.toThrow('500');
-    expect(posts()).toHaveLength(1);
+    expect(await openSecurityIssue(ref)).toEqual({
+      created: { id: '902', key: 'SEC-2' },
+      openCheckFailed: '500',
+      last: 'SEC-1',
+    });
+    expect(comments()).toEqual([]);
+  });
+
+  test('the same content again does nothing, open or closed', async () => {
+    await expectPosts(1);
+    close();
+    await expectPosts(1);
+    expect(await openSecurityIssue(ref)).toEqual({
+      skipped: 'already reported',
+      issue: 'SEC-1',
+    });
+    expect(comments()).toEqual([]);
+  });
+
+  test('content that comes back is not reported again', async () => {
+    await save('body', 'clean now');
+    await save('body', ATTACK);
+    await expectPosts(1);
+    expect(comments()).toEqual([]);
+  });
+
+  test('a failed comment is an error and is tried again', async () => {
+    jira.comment = () => failed(403);
+    await save('comment:7', 'worse');
+    await expect(openSecurityIssue(ref)).rejects.toThrow('403 no');
+    jira.comment = () => json({ id: '1' });
+    expect(await openSecurityIssue(ref)).toEqual({ commented: 'SEC-1' });
+  });
+
+  test('the comment is not flagged by our own rules', async () => {
+    await save('comment:7', 'worse');
+    await openSecurityIssue(ref);
+    const findings = scanSegments(
+      comments()[0].texts.map((text) => ({ text, where: 'x' })),
+    );
+    expect(findings.filter(({ severity }) => severity !== 'low')).toEqual([]);
+  });
+});
+
+describe('another event holding the lock', () => {
+  const LOCK = 'security-lock:jira:10023';
+  const hold = () => data.set(LOCK, `${new Date().toISOString()} other`);
+
+  test('is waited for, so high content saved meanwhile is reported', async () => {
+    await save('body', ATTACK);
+    hold();
+    const wait = vi.fn(async () => data.delete(LOCK));
+    expect(await openSecurityIssue(ref, undefined, { wait })).toMatchObject({
+      created: { key: 'SEC-1' },
+    });
+    expect(wait).toHaveBeenCalledTimes(1);
+  });
+
+  test('is a logged skip when it does not let go', async () => {
+    await save('body', ATTACK);
+    hold();
+    const wait = vi.fn(async () => {});
+    expect(await openSecurityIssue(ref, undefined, { wait })).toEqual({
+      skipped: 'another event held the lock',
+    });
+    expect(wait).toHaveBeenCalledTimes(4);
+    expect(posts()).toEqual([]);
   });
 });
 
 test('parallel events open one', async () => {
   await save('body', ATTACK);
   await save('comment:7', 'worse');
-  await Promise.all(Array.from({ length: 5 }, () => openSecurityIssue(ref)));
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const results = await Promise.all(
+    Array.from({ length: 5 }, () =>
+      openSecurityIssue(ref, undefined, { wait }),
+    ),
+  );
   expect(posts()).toHaveLength(1);
+  expect(results.filter(({ created }) => created)).toHaveLength(1);
 });
 
 test('a failed creation is tried again at the next event', async () => {
@@ -191,7 +322,9 @@ test('a failed creation is tried again at the next event', async () => {
   jira.create = () => failed(400);
   await expect(openSecurityIssue(ref)).rejects.toThrow('400 no');
   jira.create = create;
-  expect(await openSecurityIssue(ref)).toMatchObject({ key: 'SEC-1' });
+  expect(await openSecurityIssue(ref)).toMatchObject({
+    created: { key: 'SEC-1' },
+  });
 });
 
 test('at most 20 a day, over all issues', async () => {
@@ -293,7 +426,9 @@ describe('Confluence page', () => {
   test('the whole text, with only the id and a link built from it', async () => {
     await savePage('body');
     await savePage('comment:7');
-    expect(await openSecurityIssue(page)).toEqual({ id: '901', key: 'SEC-1' });
+    expect(await openSecurityIssue(page)).toEqual({
+      created: { id: '901', key: 'SEC-1' },
+    });
     const [fields] = posts();
     expect(fields).toMatchObject({
       project: { id: '100' },
@@ -325,28 +460,30 @@ describe('Confluence page', () => {
   test('nothing when security issues are turned off', async () => {
     await clearTarget();
     await savePage('body');
-    expect(await openSecurityIssue(page)).toBeNull();
+    expect(await openSecurityIssue(page)).toEqual({
+      skipped: 'no project in the settings',
+    });
     expect(asConfluence).not.toHaveBeenCalled();
     expect(posts()).toEqual([]);
   });
 
   test('medium opens nothing', async () => {
     await savePage('body', 'medium');
-    expect(await openSecurityIssue(page)).toBeNull();
+    expect(await openSecurityIssue(page)).toEqual({ skipped: 'no high' });
     expect(posts()).toEqual([]);
   });
 
-  test('one issue per page, a new one only after Done and new content', async () => {
+  test('a high file of a page with an open security issue is a comment on it', async () => {
     await savePage('body');
     await openSecurityIssue(page);
-    await savePage('comment:7');
-    await openSecurityIssue(page);
+    await savePage('attachment:att6389761');
+    expect(await openSecurityIssue(page)).toEqual({ commented: 'SEC-1' });
     expect(posts()).toHaveLength(1);
-    close();
-    await openSecurityIssue(page);
-    expect(posts()).toHaveLength(2);
-    await openSecurityIssue(page);
-    expect(posts()).toHaveLength(2);
+    expect(comments()[0].texts).toEqual([
+      'Rovo Shield found more high risk content in Confluence page 688129. The content is not repeated here.',
+      'Attachment att6389761: Possible prompt injection',
+      'Check the findings in the Rovo Shield byline of the page.',
+    ]);
   });
 
   test('a page and a Jira issue have their own security issues', async () => {
@@ -379,4 +516,53 @@ describe('Confluence page', () => {
     await expect(openSecurityIssue(page)).rejects.toThrow('404');
     expect(posts()).toEqual([]);
   });
+});
+
+describe('every finding kind', () => {
+  const saveKind = (kind, item = ref) =>
+    saveScan(item, {
+      source: 'body',
+      version: ++version,
+      segments: [{ text: kind, where: 'x' }],
+      findings: [{ kind, severity: 'high', where: 'x' }],
+    });
+  const titles = (item) => [
+    viewItem(item).flagged.sources[0].findings[0].title,
+    viewPage(item).flagged.sources[0].findings[0].title,
+    issueSafety('KAN-25', item).findings[0].kind,
+  ];
+
+  test('includes every kind the rules report on the adversarial set', async () => {
+    const { CASES } = await import('../adversarial/cases.js');
+    const { scanCase } = await import('../adversarial/run.js');
+    const seen = new Set();
+    for (const c of CASES) {
+      for (const kind of (await scanCase(c)).kinds) seen.add(kind);
+    }
+    expect([...seen].filter((kind) => !KINDS.includes(kind))).toEqual([]);
+    expect(KINDS).toContain('encoded-injection');
+  });
+
+  test.each(KINDS)(
+    '%s has a label in the panel, the byline and the agent',
+    async (kind) => {
+      await saveKind(kind);
+      for (const title of titles(await readItem(ref))) {
+        expect(title).toBeTruthy();
+        expect(title).not.toBe('Other finding');
+      }
+    },
+  );
+
+  test.each(KINDS)(
+    '%s high opens a security issue that names it',
+    async (kind) => {
+      await saveKind(kind);
+      expect(await openSecurityIssue(ref)).toMatchObject({
+        created: { key: 'SEC-1' },
+      });
+      const [{ description }] = posts();
+      expect(JSON.stringify(description)).not.toContain('Other finding');
+    },
+  );
 });

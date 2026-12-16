@@ -26,3 +26,14 @@ export function riskIssue({ label, href, place, view, nameOf }, sources) {
     ],
   };
 }
+
+// New high content of an item whose security issue is still open, in the same words.
+export function riskComment({ label, place, view, nameOf }, sources) {
+  const more = sources.length - MAX_SOURCES;
+  return [
+    `Rovo Shield found more high risk content in ${label}. The content is not repeated here.`,
+    ...sources.slice(0, MAX_SOURCES).map((source) => lineOf(nameOf, source)),
+    ...(more > 0 ? [`${more} more not listed`] : []),
+    `Check the findings in the Rovo Shield ${view} of the ${place}.`,
+  ];
+}

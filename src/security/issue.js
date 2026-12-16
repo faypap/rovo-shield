@@ -14,6 +14,12 @@ function paragraph(item) {
   };
 }
 
+const doc = (paragraphs) => ({
+  type: 'doc',
+  version: 1,
+  content: paragraphs.map(paragraph),
+});
+
 export const TEST_ISSUE = {
   summary: 'Rovo Shield test issue',
   paragraphs: [
@@ -34,11 +40,7 @@ export async function createIssue(
         project: { id: projectId },
         issuetype: { id: typeId },
         summary,
-        description: {
-          type: 'doc',
-          version: 1,
-          content: paragraphs.map(paragraph),
-        },
+        description: doc(paragraphs),
       },
     }),
   });
@@ -52,4 +54,13 @@ export async function createIssue(
     report('jira:own', key, { error: e.message });
   }
   return { id, key };
+}
+
+export async function addComment(issueId, paragraphs) {
+  const res = await asApp(route`/rest/api/3/issue/${issueId}/comment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body: doc(paragraphs) }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${clip(await res.text())}`);
 }

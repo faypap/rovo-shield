@@ -12,6 +12,7 @@ const TITLES = {
   'external-image': 'Image from an external site',
   'exfil-url': 'URL that can send data out',
   injection: 'Possible prompt injection',
+  'encoded-injection': 'Encoded instruction (base64)',
 };
 export const titleOf = (kind) => TITLES[kind] ?? 'Other finding';
 

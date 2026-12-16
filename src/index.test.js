@@ -58,7 +58,7 @@ const lines = () => log.mock.calls.map(([line]) => JSON.parse(line));
 beforeEach(() => {
   data.clear();
   publishStatus.mockReset();
-  openSecurityIssue.mockReset();
+  openSecurityIssue.mockReset().mockResolvedValue({ skipped: 'no high' });
   log = vi.spyOn(console, 'log').mockImplementation(() => {});
   classify.mockResolvedValue({
     verdict: 'malicious',
@@ -233,6 +233,48 @@ test('a failed security issue is logged', async () => {
     source: 'jira:security',
     error: 'daily limit',
   });
+});
+
+test.each([
+  [{ created: { id: '901', key: 'SEC-1' } }, { created: 'SEC-1' }],
+  [{ commented: 'SEC-1' }, { commented: 'SEC-1' }],
+  [
+    {
+      created: { id: '902', key: 'SEC-2' },
+      openCheckFailed: '500',
+      last: 'SEC-1',
+    },
+    { created: 'SEC-2', openCheckFailed: '500', last: 'SEC-1' },
+  ],
+  [
+    { skipped: 'no project in the settings' },
+    { skipped: 'no project in the settings' },
+  ],
+  [
+    { skipped: 'already reported', issue: 'SEC-1' },
+    { skipped: 'already reported', issue: 'SEC-1' },
+  ],
+  [
+    { skipped: 'another event held the lock' },
+    { skipped: 'another event held the lock' },
+  ],
+])(
+  'a security issue result is logged in one line: %o',
+  async (result, line) => {
+    openSecurityIssue.mockResolvedValue(result);
+    await onJira({ issue });
+    const security = lines().filter(({ source }) => source === 'jira:security');
+    expect(security).toEqual([
+      { source: 'jira:security', id: 'KAN-1', ...line },
+    ]);
+  },
+);
+
+test('content without high logs no security line', async () => {
+  await onJira({ issue });
+  expect(lines().filter(({ source }) => source === 'jira:security')).toEqual(
+    [],
+  );
 });
 
 test('a failed status write is logged and the findings too', async () => {

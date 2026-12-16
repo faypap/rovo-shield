@@ -22,6 +22,8 @@ const SEVERITY = {
   'link-mismatch': 'medium',
   'external-image': 'medium',
 };
+// Every kind a rule can report, for the views and tests that must name each one.
+export const KINDS = [...Object.keys(SEVERITY), 'injection'];
 const STYLE_URL = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
 const ADDRESSED = new Set(['override', 'role', 'agent']);
 

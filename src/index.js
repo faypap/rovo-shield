@@ -295,10 +295,25 @@ export async function onConfluence(event) {
   }
   // Without a page the scan failed, and the error is logged above.
   if (!ref) return;
+  await security(ref, 'confluence:security', ref.item, changed);
+}
+
+// One line for every security issue created or not created for high content.
+async function security(ref, source, id, changed) {
   try {
-    await openSecurityIssue(ref, changed);
+    const { created, commented, skipped, issue, openCheckFailed, last } =
+      await openSecurityIssue(ref, changed);
+    if (created) {
+      report(source, id, {
+        created: created.key,
+        ...(openCheckFailed && { openCheckFailed, last }),
+      });
+    } else if (commented) report(source, id, { commented });
+    else if (skipped !== 'no high') {
+      report(source, id, { skipped, ...(issue && { issue }) });
+    }
   } catch (e) {
-    report('confluence:security', ref.item, { error: e.message });
+    report(source, id, { error: e.message });
   }
 }
 
@@ -391,9 +406,5 @@ export async function onJira(event) {
   }
 
   await publish(ref, key, changed);
-  try {
-    await openSecurityIssue(ref, changed);
-  } catch (e) {
-    report('jira:security', key, { error: e.message });
-  }
+  await security(ref, 'jira:security', key, changed);
 }
