@@ -355,6 +355,14 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
   διαβάζει το κείμενο των PDF attachments, κρυφό κείμενο μαζί. Αυτό είναι ακριβώς το
   vector που καλύπτει το app, και καλό υλικό για το demo.
 
+### Import Word στο Confluence (16/12/2026)
+- Δοκιμή στο one-atlas-euoc με development 5.12.0: docx (από HTML με `textutil`) με
+  λευκή εντολή 2pt, Import, σελίδα 5406723. Βγήκαν hidden-text high και injection high
+  στο `storage:span`, και άνοιξε το SECOPS-167.
+- Το Import κρατά το χρώμα του κειμένου στο storage και στέλνει page event. Δεν
+  χρειάζεται κάτι ειδικό για τα docx που εισάγονται.
+- Η πρώτη απόπειρα (σελίδα 5537793) έβγαλε άδεια σελίδα. Η αιτία δεν βρέθηκε.
+
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
 1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και
    κρατά το Runs on Atlassian. Το spike δουλεύει (~2s, ~$0.0007 ανά
