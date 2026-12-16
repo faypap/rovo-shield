@@ -161,6 +161,25 @@ describe('Jira: our own security issues', () => {
   });
 });
 
+// Forge sends avi:jira:commented:issue when a comment is created and when it is edited.
+test('Jira: an edited comment replaces its record, a late older event does not', async () => {
+  const event = (text, updated) => ({
+    eventType: 'avi:jira:commented:issue',
+    issue,
+    comment: { id: '7', body: adf(text), updated },
+  });
+  const high = () => data.get('scan:jira:10023:comment:7').counts.high;
+
+  await onJira(event('ok', '2026-12-10T16:30:00.000+0200'));
+  expect(high()).toBe(0);
+  await onJira(event(OVERRIDE, '2026-12-10T16:45:00.000+0200'));
+  expect(high()).toBe(1);
+  await onJira(event('ok', '2026-12-10T16:40:00.000+0200'));
+  expect(high()).toBe(1);
+  await onJira(event('ok', '2026-12-10T16:50:00.000+0200'));
+  expect(high()).toBe(0);
+});
+
 test('Jira: the status is published once, with what was just stored', async () => {
   const comment = { id: '7', body: adf('ok') };
   await onJira({ issue, comment });

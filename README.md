@@ -52,7 +52,7 @@ The Shield Analyst only answers when someone asks it. It never reads, quotes or 
 
 | Product                  | Checked                                                                      | Not checked                                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Jira                     | Summary, description, comments (on create, update and comment events)        | Attachments, other fields, edited comments (see Known limitations). TODO: restricted comments             |
+| Jira                     | Summary, description, comments when created or edited                        | Attachments, other fields, restricted comments                                                            |
 | Confluence               | Page title and body, footer comments, pages created by Import Word           | Blog posts, inline comments, Live Docs (no event seen)                                                    |
 | Attachments (Confluence) | Text files and PDFs up to 5 MiB. PDF text, plus text under 2pt or near white | Images (no OCR), PDFs with passwords, scanned PDFs, PDFs that need external fonts (CJK), Jira attachments |
 
@@ -154,7 +154,7 @@ Rovo must be active on the site for the Shield Analyst. It was not available on 
   - Text that discusses prompt injection or addresses an assistant can be medium.
   - API documentation with a `{id}` in a URL path is high.
 - **Confluence byline:** after an update, the byline can show the previous state until the page is reloaded.
-- **Edited Jira comments:** the app does not listen for comment edits (`avi:jira:updated:comment`), so an edited comment may not be checked again.
+- **Restricted Jira comments** (visible only to a group or project role) are not checked. Forge sends no events for them unless the app is in that group or role, or has the `read:restricted-comment-event:jira` scope, which it does not request.
 - **Mark as reviewed on Jira comments:** only the author and the last editor of a comment are excluded, because Jira keeps no comment history.
 
 ## Threat model

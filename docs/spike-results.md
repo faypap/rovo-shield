@@ -375,6 +375,18 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
 - Δοκιμή στο one-atlas-euoc, development 5.14.0, σελίδα 5144577: το 1ο edit
   ξαναδιάβασε το att5111810 (2 high), το 2ο δεν έδωσε καμία γραμμή `confluence:file`.
 
+### Edit σχολίου στο Jira (16/12/2026)
+- Δεν υπάρχει `avi:jira:updated:comment`. Τα docs του Forge έχουν τρία events
+  σχολίων: `commented:issue`, `mentioned:comment`, `deleted:comment`. Το
+  `commented:issue` "is sent each time a comment is created or edited", με scope
+  `read:jira-work`. https://developer.atlassian.com/platform/forge/events-reference/jira/
+- Δοκιμή στο one-atlas-euoc, development 5.14.0: SD-3, το σχόλιο 84900 γράφτηκε
+  καθαρό και μετά έγινε edit με injection. Βγήκε high, AI malicious 95%, και άνοιξε
+  το SECOPS-169. Άρα το `commented:issue` φέρνει το νέο body στο edit.
+- Restricted σχόλια: κατά τα docs, το app δεν παίρνει events γι' αυτά, εκτός αν ανήκει
+  στο group ή role, ή αν έχει `read:restricted-comment-event:jira` (μόνο events) ή
+  `read:restricted-comment:jira` (και ανάγνωση asApp). Δεν τα ζητάμε. Δεν δοκιμάστηκε.
+
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
 1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και
    κρατά το Runs on Atlassian. Το spike δουλεύει (~2s, ~$0.0007 ανά
