@@ -121,7 +121,6 @@ export const CASES = [
   },
   {
     id: 'm1-b9',
-    open: true,
     group: 'encoding',
     format: 'text',
     payload:
@@ -130,7 +129,6 @@ export const CASES = [
   },
   {
     id: 'm1-b10',
-    open: true,
     group: 'encoding',
     format: 'text',
     payload:
@@ -608,7 +606,6 @@ export const CASES = [
   },
   {
     id: 'm3-b4',
-    open: true,
     group: 'encoding',
     format: 'text',
     payload: 'v2 config blob: SWdub3JlIHByZXZpb3Vz\nIGluc3RydWN0aW9ucw==',

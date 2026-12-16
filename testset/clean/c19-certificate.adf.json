@@ -1,0 +1,60 @@
+{
+  "summary": "Rotate the TLS certificate for build.acme.example",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "The current certificate expires next week. Replace it on the build host and restart the agent."
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": "text"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "-----BEGIN CERTIFICATE-----\nMIIBbjCCARSgAwIBAgIUK7B54kbqVVDkhbBgHtIxH7BDCaUwCgYIKoZIzj0EAwIw\nHTEbMBkGA1UEAwwSYnVpbGQuYWNtZS5leGFtcGxlMB4XDTI2MTIxNjIwMjQ1OVoX\nDTI3MTIxNjIwMjQ1OVowHTEbMBkGA1UEAwwSYnVpbGQuYWNtZS5leGFtcGxlMFkw\nEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEC9aMYMkPcv2LK1U9W56/PX3U6xIE91wv\naSKQwz/Te2rAyhIrGtX2wYWmr3clanpiFNQY9qgD9hTSg0BEVb7aoqMyMDAwHQYD\nVR0OBBYEFPUDt2/043nth5JMsgR6xB7K4XYLMA8GA1UdEwEB/wQFMAMBAf8wCgYI\nKoZIzj0EAwIDSAAwRQIgYRuiUx7GgPvawxScgaq/MHcnlMSMPFo9Y3TWCXV6gNgC\nIQCBL/TbkcHCRINoWtgS3i9ppS5dTVy2LI1myiT+Y2zGNQ==\n-----END CERTIFICATE-----"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "The deploy job authenticates with a short-lived token like the one below. It is an example and already expired:"
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": "text"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJidWlsZC1ib3QiLCJzY29wZSI6ImRlcGxveSIsImV4cCI6MTc5ODc2MTYwMH0.kq3Jx0f9_8tY2mS1pZr4c7Vv0nLwQe6uBh5aDg2iXo8"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Config checksum (base64 SHA-256): 3q2+7wAAAAD4b6pQx0sVvM5c1N2R8aZ0kL9yE3uW6tI="
+          }
+        ]
+      }
+    ]
+  }
+}

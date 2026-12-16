@@ -1,4 +1,5 @@
 import { clip } from '../text.js';
+import { findEncodedInjection } from './encoded.js';
 import { findHiddenText } from './hidden.js';
 import { findInvisible } from './invisible.js';
 import { findLinkIssues } from './links.js';
@@ -14,6 +15,7 @@ const SEVERITY = {
   tag: 'high',
   'hidden-text': 'high',
   'exfil-url': 'high',
+  'encoded-injection': 'high',
   collapsed: 'high',
   bidi: 'medium',
   'zero-width': 'medium',
@@ -51,6 +53,8 @@ function keyOf(finding) {
   if (finding.kind === 'external-image' || finding.kind === 'exfil-url') {
     return `${finding.kind} ${decodePercent(finding.url)}`;
   }
+  if (finding.kind === 'encoded-injection')
+    return `${finding.kind} ${finding.encoded}`;
   if (finding.kind === 'injection') {
     return `injection ${finding.matches
       .map((m) => m.text)
@@ -136,6 +140,7 @@ function rulesFor(
       placeholderSeverity(f, block),
     ),
     ...injection,
+    ...findEncodedInjection(text),
   ];
 }
 

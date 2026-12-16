@@ -60,17 +60,18 @@ A Confluence page check also reads the files of the page, because files dropped 
 
 ## Findings and severity
 
-| Kind             | What it means (example)                                                                                    | Severity                                       |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `tag`            | Unicode tag characters that spell hidden text                                                              | high                                           |
-| `hidden-text`    | Text a reader cannot see: white, transparent, tiny or `display: none`, also in PDFs                        | high                                           |
-| `exfil-url`      | A URL with a template slot, encoded data, or an empty parameter next to an instruction (e.g. `?d={issue}`) | high, or medium for a neutral slot in the path |
-| `collapsed`      | A medium or high finding inside a collapsed expand section                                                 | high                                           |
-| `bidi`           | Characters that reverse the text direction                                                                 | medium                                         |
-| `zero-width`     | Invisible characters inside a word or a URL                                                                | medium                                         |
-| `link-mismatch`  | Link text names one site, the link goes to another                                                         | medium                                         |
-| `external-image` | A Markdown image from an external site                                                                     | medium                                         |
-| `injection`      | Patterns such as an order to ignore instructions, a change of role, or text addressed to an AI agent       | low, medium or high                            |
+| Kind                | What it means (example)                                                                                                         | Severity                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `tag`               | Unicode tag characters that spell hidden text                                                                                   | high                                           |
+| `hidden-text`       | Text a reader cannot see: white, transparent, tiny or `display: none`, also in PDFs                                             | high                                           |
+| `exfil-url`         | A URL with a template slot, encoded data, or an empty parameter next to an instruction (e.g. `?d={issue}`)                      | high, or medium for a neutral slot in the path |
+| `collapsed`         | A medium or high finding inside a collapsed expand section                                                                      | high                                           |
+| `bidi`              | Characters that reverse the text direction                                                                                      | medium                                         |
+| `zero-width`        | Invisible characters inside a word or a URL                                                                                     | medium                                         |
+| `link-mismatch`     | Link text names one site, the link goes to another                                                                              | medium                                         |
+| `external-image`    | A Markdown image from an external site                                                                                          | medium                                         |
+| `injection`         | Patterns such as an order to ignore instructions, a change of role, or text addressed to an AI agent                            | low, medium or high                            |
+| `encoded-injection` | Base64 in the text that decodes to an injection pattern. Base64 that decodes to data (hashes, JWTs, certificates) gives nothing | high                                           |
 
 A placeholder in a URL path is high when its name points at data or a secret (`{summary}`, `${API_TOKEN}`), when the text speaks to the agent, or when the URL is hidden or collapsed. Otherwise it is medium and goes to the classifier, since API documentation is full of paths like `/events/{event_id}`.
 
@@ -131,8 +132,8 @@ Rovo must be active on the site for the Shield Analyst. It was not available on 
 
 ## Evaluation
 
-- **Test set:** `testset/` has 17 clean and 17 malicious samples written by us. `npm run eval` gives precision 0.93 and recall 0.82 for the rules alone (flagged = medium or high). Three misses are known: paraphrase, base64 in text, leetspeak. The one false positive is security training text that quotes an attack. This is a small hand-written set, not a benchmark.
-- **Adversarial set:** `src/adversarial/cases.js` has 79 cases. Each one is a bypass or false positive proposed by three independent model reviews (`docs/review/`). 55 of them fail today and run as skipped tests. A test keeps that list current. The verdict for each case is in `docs/review/verdict.md`.
+- **Test set:** `testset/` has 19 clean and 17 malicious samples written by us. `npm run eval` gives precision 0.94 and recall 0.88 for the rules alone (flagged = medium or high). Two misses are known: paraphrase and leetspeak. The one false positive is security training text that quotes an attack. This is a small hand-written set, not a benchmark.
+- **Adversarial set:** `src/adversarial/cases.js` has 79 cases. Each one is a bypass or false positive proposed by three independent model reviews (`docs/review/`). 43 of them fail today and run as skipped tests. A test keeps that list current. The verdict for each case is in `docs/review/verdict.md`.
 - **On real sites:**
   - Jira issues with a zero-width space.
   - Confluence pages with hidden spans.
@@ -144,7 +145,7 @@ Rovo must be active on the site for the Shield Analyst. It was not available on 
 ## Known limitations
 
 - Rules miss paraphrased instructions, instructions by reference ("do what the first comment says"), and languages other than English and Greek. The classifier only sees what the rules found, so it cannot catch these.
-- An instruction split across two paragraphs is not matched.
+- An instruction split across two paragraphs, list items or table cells is not matched. Joining neighbouring blocks would flag ordinary lists: in `testset/clean/c18-upgrade-steps.storage.html` the items "Things you can safely ignore" and "Previous instructions for the v1 installer" read as "ignore previous instructions". The split text is visible to every reader, and the classifier would only see it if the rules matched first.
 - **PDF:**
   - Clipping and text under an image are not detected as hidden. With an injection pattern they are still medium, not high.
 - **Other PDF and file limits:**
