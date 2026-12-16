@@ -50,11 +50,11 @@ The Shield Analyst only answers when someone asks it. It never reads, quotes or 
 
 ## What is checked
 
-| Product                  | Checked                                                                                                              | Not checked                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Jira                     | Summary, description, comments when created or edited                                                                | Attachments, other fields, restricted comments                                                            |
-| Confluence               | Page title and body, footer comments, pages created by Import Word                                                   | Blog posts, inline comments, Live Docs (no event seen)                                                    |
-| Attachments (Confluence) | Text files and PDFs up to 5 MiB. PDF text, plus text under 2pt, near white, invisible (`3 Tr`) or almost transparent | Images (no OCR), PDFs with passwords, scanned PDFs, PDFs that need external fonts (CJK), Jira attachments |
+| Product                  | Checked                                                                                                                            | Not checked                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Jira                     | Summary, description, comments when created or edited                                                                              | Attachments, other fields, restricted comments                                                            |
+| Confluence               | Page title and body, footer comments, pages created by Import Word                                                                 | Blog posts, inline comments, Live Docs (no event seen)                                                    |
+| Attachments (Confluence) | Text files and PDFs up to 5 MiB. PDF text, plus text under 2pt, near white, invisible (`3 Tr`), almost transparent or off the page | Images (no OCR), PDFs with passwords, scanned PDFs, PDFs that need external fonts (CJK), Jira attachments |
 
 A Confluence page check also reads the files of the page, because files dropped into the editor sent no event in our tests.
 
@@ -146,8 +146,7 @@ Rovo must be active on the site for the Shield Analyst. It was not available on 
 - Rules miss paraphrased instructions, instructions by reference ("do what the first comment says"), and languages other than English and Greek. The classifier only sees what the rules found, so it cannot catch these.
 - An instruction split across two paragraphs is not matched.
 - **PDF:**
-  - Clipping and text outside the page are not detected as hidden. With an injection pattern they are still medium, not high.
-  - pdf.js drops text outside the page, so such text is not checked at all. TODO: check what Rovo reads there.
+  - Clipping and text under an image are not detected as hidden. With an injection pattern they are still medium, not high.
 - **Other PDF and file limits:**
   - White text on a dark background in a PDF is reported as hidden.
   - PDFs with CJK or other fonts that need external data cannot be read and stay "Partially scanned".

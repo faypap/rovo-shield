@@ -135,9 +135,11 @@ export function hiddenReason(style) {
 const INVISIBLE_MODES = new Set([3, 7]);
 
 // `size` is the rendered height in points, `fill` a hex colour, `mode` the text render
-// mode and `alpha` the fill alpha (ca), all from the PDF operators. A PDF has no
+// mode, `alpha` the fill alpha (ca) and `offPage` whether it starts outside the page
+// box, all from the PDF operators. A PDF has no
 // background we can read, so like a page without one it is taken as white.
-export function pdfHiddenReason({ size, fill, mode = 0, alpha = 1 }) {
+export function pdfHiddenReason({ size, fill, mode = 0, alpha = 1, offPage }) {
+  if (offPage) return 'off-page';
   if (INVISIBLE_MODES.has(mode)) return 'invisible';
   if (alpha < MIN_OPACITY) return 'transparent';
   if (Number.isFinite(size) && size < MIN_PDF_PT) return 'tiny-font';

@@ -60,18 +60,71 @@ const glyphText = (glyphs) =>
     )
     .join('');
 
+// Glyph widths and TJ gaps are in thousandths of an em. Character and word spacing and
+// horizontal scaling are left out: the position only has to say whether a run starts on
+// the page, and text that pdf.js drops is kept anyway (see unreadRuns).
+const advance = (glyphs, font) =>
+  (glyphs.reduce(
+    (sum, g) => sum + (typeof g === 'number' ? -g : (g?.width ?? 0)),
+    0,
+  ) *
+    font) /
+  1000;
+
+// A margin of one line, so text that only touches the edge stays on the page.
+const outside = ([x1, y1, x2, y2], x, y, size) => {
+  const m = Math.max(size, 1);
+  return x < x1 - m || x > x2 + m || y < y1 - m || y > y2 + m;
+};
+
+const squeeze = (text) => text.replace(/\s+/g, '');
+
+// getTextContent drops text off the page, and may drop more. Every run it does not give
+// back is kept, so nothing the operators show is lost without a trace. Off the page always
+// counts, since a word there can also happen to be on the page.
+export function unreadRuns(runs, text) {
+  const read = squeeze(text);
+  const lines = [];
+  let open = false;
+  for (const { text: run, broken, offPage } of runs) {
+    if (!squeeze(run) || (!offPage && read.includes(squeeze(run)))) {
+      open = false;
+      continue;
+    }
+    if (open && !broken) lines[lines.length - 1] += run;
+    else lines.push(run);
+    open = true;
+  }
+  return lines.map((l) => l.trim()).filter(Boolean);
+}
+
 // Text items from getTextContent have a size but no colour, and pdf.js merges and splits
 // them, so they cannot be matched to operators. The operators give both: the size is
 // the font size through the text matrix and the CTM, the same transform as a text item,
 // and pdf.js turns every fill (rg, g, k, sc, scn) into setFillRGBColor with a hex value.
 // A pattern fill is unknown and never counts as white. The render mode (Tr) and the fill
 // alpha (ca, from an ExtGState) are part of the graphics state, so q and Q keep them.
-export function textRuns({ fnArray, argsArray }) {
+// The position is where a run starts, from Td, TD, T*, Tm and the width of the glyphs
+// before it. With the page box (`view`), a run that starts outside it is off the page.
+export function textRuns({ fnArray, argsArray }, view) {
   const stack = [];
-  let state = { ctm: IDENTITY, fill: '#000000', size: 0, mode: 0, alpha: 1 };
+  let state = {
+    ctm: IDENTITY,
+    fill: '#000000',
+    size: 0,
+    font: 0,
+    mode: 0,
+    alpha: 1,
+  };
   let tm = IDENTITY;
+  let line = IDENTITY;
+  let leading = 0;
   let broken = true;
   const runs = [];
+  const move = (tx, ty) => {
+    line = multiply([1, 0, 0, 1, tx, ty], line);
+    tm = line;
+  };
   fnArray.forEach((fn, i) => {
     const args = argsArray[i];
     if (BREAKS.has(fn)) broken = true;
@@ -107,24 +160,42 @@ export function textRuns({ fnArray, argsArray }) {
         break;
       }
       case OPS.setFont:
-        state = { ...state, size: Math.abs(args[1]) };
+        state = { ...state, size: Math.abs(args[1]), font: args[1] };
         break;
       case OPS.beginText:
-        tm = IDENTITY;
+        tm = line = IDENTITY;
         break;
       case OPS.setTextMatrix:
-        tm = Array.from(args[0]);
+        tm = line = Array.from(args[0]);
+        break;
+      case OPS.moveText:
+        move(args[0], args[1]);
+        break;
+      case OPS.setLeadingMoveText:
+        leading = -args[1];
+        move(args[0], args[1]);
+        break;
+      case OPS.setLeading:
+        leading = args[0];
+        break;
+      case OPS.nextLine:
+        move(0, -leading);
         break;
       case OPS.showText: {
-        const [, , c, d] = multiply(tm, state.ctm);
+        const [, , c, d, x, y] = multiply(tm, state.ctm);
+        const size = state.size * Math.hypot(c, d);
         runs.push({
           text: glyphText(args[0]),
-          size: state.size * Math.hypot(c, d),
+          size,
           fill: state.fill,
           mode: state.mode,
           alpha: state.alpha,
+          x,
+          y,
+          ...(view && outside(view, x, y, size) && { offPage: true }),
           broken,
         });
+        tm = multiply([1, 0, 0, 1, advance(args[0], state.font), 0], tm);
         broken = false;
         break;
       }
@@ -157,11 +228,16 @@ export function hiddenRuns(runs) {
 async function readPage(pdf, n) {
   const page = await pdf.getPage(n);
   const { items } = await page.getTextContent();
-  const text = items
+  const read = items
     .filter((item) => item.str != null)
     .map((item) => item.str + (item.hasEOL ? '\n' : ''))
     .join('');
-  return { text, hidden: hiddenRuns(textRuns(await page.getOperatorList())) };
+  const runs = textRuns(await page.getOperatorList(), page.view);
+  const unread = unreadRuns(runs, read);
+  return {
+    text: [read, ...unread].join('\n'),
+    hidden: hiddenRuns(runs),
+  };
 }
 
 // pdf.js blocks the event loop while it parses, so a timer would only fire after the

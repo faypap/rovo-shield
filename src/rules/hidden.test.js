@@ -125,6 +125,7 @@ describe('pdfHiddenReason', () => {
     [{ size: 12, fill: '#000000', mode: 7 }, 'invisible'],
     [{ size: 12, fill: '#000000', alpha: 0.05 }, 'transparent'],
     [{ size: 12, fill: '#000000', alpha: 0 }, 'transparent'],
+    [{ size: 12, fill: '#000000', offPage: true }, 'off-page'],
   ])('%o is hidden', (run, reason) => {
     expect(pdfHiddenReason(run)).toBe(reason);
   });
