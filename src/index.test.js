@@ -519,6 +519,96 @@ describe('Confluence: a page scan reads the files of the page', () => {
     expect(downloads()).toHaveLength(2);
   });
 
+  test('a file left partial by an older reader is read again, once', async () => {
+    files = [file(1, { mediaType: PDF_TYPE })];
+    // What the code before PDF support saved: no reader, PDFs not read.
+    data.set('scan:confluence:5:attachment:att1', {
+      source: 'attachment:att1',
+      version: 1,
+      partial: 'pdf',
+      hash: 'old',
+      counts: { high: 0, medium: 0, low: 0 },
+      findings: [],
+    });
+    await scanPage();
+    expect(downloads()).toHaveLength(1);
+    const record = data.get('scan:confluence:5:attachment:att1');
+    expect(record).not.toHaveProperty('partial');
+    expect(record.reader).toBe(2);
+    await scanPage();
+    expect(downloads()).toHaveLength(1);
+  });
+
+  test('a file the current reader left partial is not read again', async () => {
+    files = [
+      file(1, { mediaType: 'image/png' }),
+      file(2, { mediaType: PDF_TYPE }),
+    ];
+    await scanPage();
+    expect(downloads()).toHaveLength(1);
+    expect(data.get('scan:confluence:5:attachment:att2')).toMatchObject({
+      partial: 'pdf unreadable',
+      reader: 2,
+    });
+    expect(data.get('scan:confluence:5:attachment:att1')).toMatchObject({
+      partial: 'image',
+      reader: 2,
+    });
+    await scanPage();
+    expect(downloads()).toHaveLength(1);
+  });
+
+  describe('records of an older reader', () => {
+    const old = (n, counts = { high: 0, medium: 0, low: 0 }) =>
+      data.set(`scan:confluence:5:attachment:att${n}`, {
+        source: `attachment:att${n}`,
+        version: 1,
+        reader: 1,
+        hash: 'old',
+        counts,
+        findings: counts.high ? [{ kind: 'injection', severity: 'high' }] : [],
+      });
+
+    test('a clean one is read again, once', async () => {
+      files = [file(1)];
+      old(1);
+      await scanPage();
+      expect(downloads()).toHaveLength(1);
+      expect(data.get('scan:confluence:5:attachment:att1').reader).toBe(2);
+      await scanPage();
+      expect(downloads()).toHaveLength(1);
+    });
+
+    test('three per scan, the rest not read yet', async () => {
+      files = [1, 2, 3, 4, 5].map((n) => file(n));
+      files.forEach((_, i) => old(i + 1));
+      await scanPage();
+      expect(downloads()).toHaveLength(3);
+      expect(data.get('scan:confluence:5:attachment:att4').partial).toBe(
+        'not read yet',
+      );
+      await scanPage();
+      expect(downloads()).toHaveLength(5);
+      await scanPage();
+      expect(downloads()).toHaveLength(5);
+    });
+
+    test('a flagged one over the limit keeps its findings', async () => {
+      files = [1, 2, 3, 4].map((n) => file(n));
+      [1, 2, 3].forEach((n) => old(n));
+      old(4, { high: 1, medium: 0, low: 0 });
+      await scanPage();
+      expect(downloads()).toHaveLength(3);
+      expect(data.get('scan:confluence:5:attachment:att4')).toMatchObject({
+        reader: 1,
+        counts: { high: 1 },
+      });
+      await scanPage();
+      expect(downloads()).toHaveLength(4);
+      expect(data.get('scan:confluence:5:attachment:att4').reader).toBe(2);
+    });
+  });
+
   test('at most three downloads per scan, the rest at the next one', async () => {
     files = [1, 2, 3, 4, 5].map((n) => file(n));
     await scanPage();

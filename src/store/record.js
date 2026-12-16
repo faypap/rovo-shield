@@ -51,15 +51,16 @@ function countBySeverity(findings) {
 }
 
 // `partial` marks content that was not checked in full, such as a file over the size
-// limit.
+// limit. `reader` is the version of the file reader that wrote it.
 export function toRecord(
-  { source, version, segments, findings, partial },
+  { source, version, segments, findings, partial, reader },
   now,
 ) {
   return {
     source,
     version,
     ...(partial && { partial }),
+    ...(reader && { reader }),
     hash: hashOf(segments),
     scannedAt: now.toISOString(),
     // Counts cover all findings, also those over the limit.

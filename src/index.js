@@ -9,6 +9,7 @@ import { isOwn } from './security/own.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
 import { publishStatus } from './status.js';
+import { isFlagged } from './store/record.js';
 import { readScan, removeSource, saveScan } from './store/store.js';
 
 export { checkIssueSafety, checkPageSafety } from './agent/action.js';
@@ -24,13 +25,16 @@ const PDF = 'application/pdf';
 const costOf = ({ mediaType }) => (mediaType === PDF ? MAX_PAGE_FILES : 1);
 const MAX_LIST_PAGES = 20;
 const LATER = 'not read yet';
+// Raised when the file reader changes, so every file it read before is read again:
+// 1 read PDF text, 2 finds hidden text in PDFs. Records from before 1 have none.
+const READER = 2;
 // Stands for the list of files of a page when it could not be read.
 const FILES = 'files';
 
 // A storage error must not hide the findings from the logs.
 async function scan(
   ref,
-  { source, version, segments, internal, partial, own = false },
+  { source, version, segments, internal, partial, reader, own = false },
   changed,
 ) {
   const findings = own
@@ -43,6 +47,7 @@ async function scan(
       segments,
       findings,
       partial,
+      reader,
     });
     if (record) changed?.set(source, record);
   } catch (e) {
@@ -126,7 +131,7 @@ async function scanFile(meta, internal, changed, later = false) {
   if (partial) {
     const result = await scan(
       ref,
-      { source, version, segments: [], internal, partial },
+      { source, version, segments: [], internal, partial, reader: READER },
       changed,
     );
     return { ref, ...result, partial };
@@ -136,14 +141,21 @@ async function scanFile(meta, internal, changed, later = false) {
   if (file.partial) {
     const result = await scan(
       ref,
-      { source, version, segments: [], internal, partial: file.partial },
+      {
+        source,
+        version,
+        segments: [],
+        internal,
+        partial: file.partial,
+        reader: READER,
+      },
       changed,
     );
     return { ref, ...result, partial: file.partial };
   }
   const result = await scan(
     ref,
-    { source, version, segments: file.segments, internal },
+    { source, version, segments: file.segments, internal, reader: READER },
     changed,
   );
   return { ref, ...result };
@@ -226,12 +238,15 @@ async function scanFiles(ref, version, internal, changed) {
   for (const meta of files) {
     const stored = await readScan(ref, `attachment:${meta.id}`);
     const current = meta.version?.number ?? 0;
-    if (stored && stored.version >= current && stored.partial !== LATER) {
-      continue;
-    }
+    const known = stored && stored.version >= current;
+    const stale = stored?.partial === LATER || stored?.reader !== READER;
+    if (known && !stale) continue;
     // Files we cannot read are saved as partial at once and cost nothing.
     const cost = unread(meta) ? 0 : costOf(meta);
     const later = spent + cost > MAX_PAGE_FILES;
+    // Findings of an older reader stay until the file is read again: "not read yet"
+    // would hide them, maybe until the next edit.
+    if (later && known && isFlagged(stored)) continue;
     if (!later) spent += cost;
     const { findings, partial } = await scanFile(
       meta,
