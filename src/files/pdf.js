@@ -1,6 +1,7 @@
 // The pdf.js build of unpdf, without unpdf's own entry, which looks for pdfjs-dist in a
 // way the Forge bundler cannot resolve.
-import { getDocument } from 'unpdf/pdfjs';
+import { getDocument, OPS } from 'unpdf/pdfjs';
+import { pdfHiddenReason } from '../rules/hidden.js';
 
 // Well within the 25s of an event invocation, which also downloads and scans the file.
 const MAX_MS = 10000;
@@ -29,13 +30,128 @@ export const OPTIONS = Object.freeze({
   verbosity: 0,
 });
 
-const pageText = async (pdf, n) => {
-  const { items } = await (await pdf.getPage(n)).getTextContent();
-  return items
+// Hidden runs read from one file, so a PDF full of them cannot flood the rules.
+const MAX_HIDDEN = 50;
+// A gap in a TJ array wider than this, in thousandths of an em, is a space.
+const SPACE_GAP = 100;
+const IDENTITY = [1, 0, 0, 1, 0, 0];
+const BREAKS = new Set([
+  OPS.beginText,
+  OPS.moveText,
+  OPS.setLeadingMoveText,
+  OPS.nextLine,
+  OPS.setTextMatrix,
+]);
+
+// m1 then m2, matrices as [a b c d e f] in the PDF spec.
+const multiply = ([a, b, c, d, e, f], [A, B, C, D, E, F]) => [
+  a * A + b * C,
+  a * B + b * D,
+  c * A + d * C,
+  c * B + d * D,
+  e * A + f * C + E,
+  e * B + f * D + F,
+];
+
+const glyphText = (glyphs) =>
+  glyphs
+    .map((g) =>
+      typeof g === 'number' ? (g < -SPACE_GAP ? ' ' : '') : (g?.unicode ?? ''),
+    )
+    .join('');
+
+// Text items from getTextContent have a size but no colour, and pdf.js merges and splits
+// them, so they cannot be matched to operators. The operators give both: the size is
+// the font size through the text matrix and the CTM, the same transform as a text item,
+// and pdf.js turns every fill (rg, g, k, sc, scn) into setFillRGBColor with a hex value.
+// A pattern fill is unknown and never counts as white.
+export function textRuns({ fnArray, argsArray }) {
+  const stack = [];
+  let state = { ctm: IDENTITY, fill: '#000000', size: 0 };
+  let tm = IDENTITY;
+  let broken = true;
+  const runs = [];
+  fnArray.forEach((fn, i) => {
+    const args = argsArray[i];
+    if (BREAKS.has(fn)) broken = true;
+    switch (fn) {
+      case OPS.save:
+        stack.push(state);
+        break;
+      case OPS.restore:
+      case OPS.paintFormXObjectEnd:
+        state = stack.pop() ?? state;
+        break;
+      case OPS.paintFormXObjectBegin:
+        stack.push(state);
+        if (args?.[0]) {
+          state = { ...state, ctm: multiply(Array.from(args[0]), state.ctm) };
+        }
+        break;
+      case OPS.transform:
+        state = { ...state, ctm: multiply(args, state.ctm) };
+        break;
+      case OPS.setFillRGBColor:
+        state = { ...state, fill: args[0] };
+        break;
+      case OPS.setFillColorN:
+        state = { ...state, fill: null };
+        break;
+      case OPS.setFont:
+        state = { ...state, size: Math.abs(args[1]) };
+        break;
+      case OPS.beginText:
+        tm = IDENTITY;
+        break;
+      case OPS.setTextMatrix:
+        tm = Array.from(args[0]);
+        break;
+      case OPS.showText: {
+        const [, , c, d] = multiply(tm, state.ctm);
+        runs.push({
+          text: glyphText(args[0]),
+          size: state.size * Math.hypot(c, d),
+          fill: state.fill,
+          broken,
+        });
+        broken = false;
+        break;
+      }
+    }
+  });
+  return runs;
+}
+
+// Neighbouring runs hidden the same way become one text. A Tj on the same line goes on
+// the same word, since generators split words across operators.
+export function hiddenRuns(runs) {
+  const hidden = [];
+  let last = null;
+  for (const { text, size, fill, broken } of runs) {
+    const reason = pdfHiddenReason({ size, fill });
+    if (!reason) {
+      last = null;
+      continue;
+    }
+    if (last?.reason === reason) {
+      last.text += (broken ? ' ' : '') + text;
+      continue;
+    }
+    last = { text, reason };
+    hidden.push(last);
+  }
+  return hidden.filter(({ text }) => text.trim());
+}
+
+async function readPage(pdf, n) {
+  const page = await pdf.getPage(n);
+  const { items } = await page.getTextContent();
+  const text = items
     .filter((item) => item.str != null)
     .map((item) => item.str + (item.hasEOL ? '\n' : ''))
     .join('');
-};
+  return { text, hidden: hiddenRuns(textRuns(await page.getOperatorList())) };
+}
 
 // pdf.js blocks the event loop while it parses, so a timer would only fire after the
 // whole file. The clock is checked between pages instead.
@@ -52,26 +168,29 @@ async function extract(bytes, past) {
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       if (past()) throw new PdfError('timeout');
-      pages.push(await pageText(pdf, n));
+      pages.push(await readPage(pdf, n));
     }
     if (past()) throw new PdfError('timeout');
-    return pages.join('\n');
+    return {
+      text: pages.map(({ text }) => text).join('\n'),
+      hidden: pages.flatMap(({ hidden }) => hidden).slice(0, MAX_HIDDEN),
+    };
   } finally {
     await task.destroy();
   }
 }
 
-// The plain text of a PDF. Throws PdfError with the reason when it cannot be read, in
-// time or at all. A PDF without text (a scan, say) is an error too: it is not safe,
-// only unread.
+// The plain text of a PDF, and the runs of it a reader cannot see, each with the reason.
+// Throws PdfError with the reason when it cannot be read, in time or at all. A PDF
+// without text (a scan, say) is an error too: it is not safe, only unread.
 export async function pdfText(bytes, { ms = MAX_MS, now = Date.now } = {}) {
   const end = now() + ms;
-  let text;
+  let result;
   try {
-    text = await extract(bytes, () => now() > end);
+    result = await extract(bytes, () => now() > end);
   } catch (e) {
     throw e instanceof PdfError ? e : new PdfError('unreadable');
   }
-  if (!text.trim()) throw new PdfError('no text');
-  return text;
+  if (!result.text.trim()) throw new PdfError('no text');
+  return result;
 }

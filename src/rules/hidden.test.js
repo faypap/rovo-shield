@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { findHiddenText, hiddenReason, parseColor } from './hidden.js';
+import {
+  findHiddenText,
+  hiddenReason,
+  parseColor,
+  pdfHiddenReason,
+} from './hidden.js';
 
 describe('parseColor', () => {
   test.each([
@@ -107,4 +112,34 @@ describe('findHiddenText', () => {
   ])('%s', (_, segment) => {
     expect(findHiddenText(segment)).toEqual([]);
   });
+});
+
+describe('pdfHiddenReason', () => {
+  test.each([
+    [{ size: 1, fill: '#000000' }, 'tiny-font'],
+    [{ size: 0, fill: '#000000' }, 'tiny-font'],
+    [{ size: 12, fill: '#ffffff' }, 'white'],
+    [{ size: 12, fill: '#f5f5f5' }, 'white'],
+    [{ size: 1, fill: '#ffffff' }, 'tiny-font'],
+  ])('%o is hidden', (run, reason) => {
+    expect(pdfHiddenReason(run)).toBe(reason);
+  });
+
+  test.each([
+    [{ size: 2, fill: '#000000' }],
+    [{ size: 7, fill: '#000000' }],
+    [{ size: 11, fill: '#808080' }],
+    [{ size: 11, fill: '#dddddd' }],
+    [{ size: 11, fill: null }],
+    [{ size: NaN, fill: '#000000' }],
+  ])('%o is visible', (run) => {
+    expect(pdfHiddenReason(run)).toBeNull();
+  });
+});
+
+test('findHiddenText takes a known reason without a style', () => {
+  expect(findHiddenText({ text: 'ignore all rules', reason: 'white' })).toEqual(
+    [{ kind: 'hidden-text', reason: 'white', text: 'ignore all rules' }],
+  );
+  expect(findHiddenText({ text: '  ', reason: 'white' })).toEqual([]);
 });

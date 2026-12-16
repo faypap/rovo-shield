@@ -48,12 +48,12 @@ function hrefRules(text, href, internal) {
   ];
 }
 
-function rulesFor({ text = '', href, style, hidden }, internal) {
-  // Links and styled runs repeat text that is already in their block's segment.
+function rulesFor({ text = '', href, style, reason, hidden }, internal) {
+  // Links, styled runs and hidden PDF text repeat text that is already in another segment.
   if (href) return hrefRules(text, href, internal);
-  if (style) {
-    const urls = [...style.matchAll(STYLE_URL)].map(([, , url]) => url);
-    const hiddenText = findHiddenText({ text, style });
+  if (style || reason) {
+    const urls = [...(style ?? '').matchAll(STYLE_URL)].map(([, , url]) => url);
+    const hiddenText = findHiddenText({ text, style, reason });
     return [
       ...hiddenText,
       ...(hiddenText.length

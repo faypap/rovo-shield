@@ -125,6 +125,42 @@ test('Jira: body and comments are stored apart, under the issue id', async () =>
   expect(scans()).toEqual({ 'scan:jira:10023:body': 1 });
 });
 
+describe('Jira: our own security issues', () => {
+  const own = async (fields) => {
+    const { hashOf } = await import('./store/record.js');
+    const { issueSegments } = await import('./segments/adf.js');
+    data.set('own:jira:10023', hashOf(issueSegments(fields)));
+  };
+  const ours = { summary: OVERRIDE, updated: '2026-12-10T17:00:00.000+0200' };
+
+  test('are not checked while they say what we wrote', async () => {
+    await own(ours);
+    await onJira({ issue });
+    expect(data.get('scan:jira:10023:body').counts).toEqual({
+      high: 0,
+      medium: 0,
+      low: 0,
+    });
+    expect(classify).not.toHaveBeenCalled();
+    expect(lines()[0]).toMatchObject({ own: true, findings: [] });
+  });
+
+  test('are checked once someone edits them', async () => {
+    await own({ ...ours, summary: 'Prompt injection risk in KAN-1' });
+    await onJira({ issue });
+    expect(scans()).toEqual({ 'scan:jira:10023:body': 1 });
+  });
+
+  test('still have their comments checked', async () => {
+    await own(ours);
+    await onJira({ issue, comment: { id: '7', body: adf(OVERRIDE) } });
+    expect(scans()).toEqual({
+      'scan:jira:10023:body': 0,
+      'scan:jira:10023:comment:7': 1,
+    });
+  });
+});
+
 test('Jira: the status is published once, with what was just stored', async () => {
   const comment = { id: '7', body: adf('ok') };
   await onJira({ issue, comment });
@@ -370,6 +406,27 @@ describe('Confluence: a PDF file', () => {
       { kind: 'injection', where: 'attachment:pdf' },
     ]);
     expect(openSecurityIssue).toHaveBeenCalledTimes(1);
+  });
+
+  test('with hidden text reports it as hidden, once', async () => {
+    await attach(pdf('hidden-white.pdf'));
+    expect(record().findings).toMatchObject([
+      {
+        kind: 'hidden-text',
+        severity: 'high',
+        reason: 'tiny-font',
+        where: 'attachment:pdf',
+      },
+      { kind: 'injection', severity: 'high', context: 'hidden-text' },
+    ]);
+    expect(record().counts).toEqual({ high: 2, medium: 0, low: 0 });
+    expect(openSecurityIssue).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([['clean.pdf'], ['footnote.pdf']])('%s is safe', async (name) => {
+    await attach(pdf(name));
+    expect(record()).toMatchObject({ counts: { high: 0, medium: 0, low: 0 } });
+    expect(record()).not.toHaveProperty('partial');
   });
 
   test('without one is safe', async () => {

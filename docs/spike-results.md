@@ -318,6 +318,32 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
 
 Το app είναι "eligible for Runs on Atlassian" (καμία κλήση εκτός Atlassian).
 
+### Κρυφό κείμενο σε PDF (16/12/2026)
+- Το pdf.js μετατρέπει κάθε fill (`rg`, `g`, `k`, `cs`/`sc`) σε `setFillRGBColor` με
+  hex (π.χ. `0.5 g` -> `#808080`, `0 0 0 0 k` -> `#ffffff`). Patterns δίνουν
+  `setFillColorN`, που το θεωρούμε άγνωστο χρώμα (ποτέ λευκό).
+- Τα text items του `getTextContent` έχουν transform (Tf x Tm x CTM) αλλά όχι χρώμα, και
+  δεν αντιστοιχούν ένα προς ένα στα `showText` (κενά items για EOL, συγχωνεύσεις). Το
+  μέγεθος υπολογίζεται από το operator list με τον ίδιο τρόπο, και ένα test ελέγχει ότι
+  συμφωνεί με το `item.transform`.
+- Το `getOperatorList` δεν αποσυμπιέζει εικόνες: PDF με εικόνα 6000x6000 (108 MB
+  αποσυμπιεσμένη) έδωσε RSS 33 MB και 8 ms, όσο και το `getTextContent`.
+- Όρια: κάτω από 2pt ή luminance > 0.9 (σαν `color` χωρίς background στο storage).
+- Δοκιμή στο development 5.12.0: το hidden-white.pdf (λευκή εντολή 1pt) έβγαλε
+  hidden-text high και injection high και άνοιξε το SEC-10. Το footnote.pdf (γκρι
+  κείμενο, footnote 7pt, Tf 1 με Tm 11) έδειξε "Safe for agents".
+
+### Δικά μας security issues (16/12/2026)
+- Το `ignoreSelf` κόβει μόνο τα events από ενέργειες του app. Όταν άνθρωπος άλλαξε
+  αργότερα το SEC-9, ελέγχθηκε το δικό μας κείμενο και βγήκαν 2 low.
+- Μετά το create γράφουμε στο KVS (`own:jira:<id>`) το sha256 του summary και του
+  description όπως τα επιστρέφει το Jira. Ο έλεγχος του body παραλείπεται μόνο όσο το
+  hash είναι ίδιο. Label, property, reporter και κείμενο τα αλλάζει χρήστης, το KVS
+  μόνο το app. Τα σχόλια ελέγχονται πάντα.
+- Δοκιμή στο development 5.12.0: αλλαγή assignee στο SEC-10 έδωσε `own:true` στο log.
+  Μετά από edit του description ελέγχθηκε κανονικά.
+- Τα SEC-1 έως SEC-9 είναι παλαιότερα και δεν έχουν mark.
+
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
 1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και
    κρατά το Runs on Atlassian. Το spike δουλεύει (~2s, ~$0.0007 ανά
@@ -360,7 +386,11 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
   διαβάζεται: χωρίς fetch και με `stopAtErrors` η εξαγωγή αποτυγχάνει και το αρχείο
   μένει "Partially scanned" (PDF could not be read). Το ίδιο ισχύει για PDF με κωδικό,
   σκαναρισμένα PDF (χωρίς κείμενο), PDF πάνω από 5 MiB ή 10s, και ένα PDF ανά έλεγχο
-  σελίδας. Χρώμα και μέγεθος κειμένου στο PDF δεν ελέγχονται ακόμα.
+  σελίδας.
+- PDF: λευκό κείμενο πάνω σε σκούρο φόντο (π.χ. επικεφαλίδες πινάκων) βγαίνει high,
+  γιατί δεν ελέγχουμε τι έχει ζωγραφιστεί από κάτω. Δεν ελέγχονται ακόμα: text
+  rendering mode 3 (αόρατο), διαφάνεια από ExtGState (`ca`), clipping, κείμενο έξω από
+  τη σελίδα ή κάτω από εικόνα.
 - Label του byline μετά από Update της σελίδας: το Confluence ζητά το label πριν
   τελειώσει ο έλεγχος της νέας έκδοσης, που τρέχει ασύγχρονα από το event (~2s
   αργότερα). Το label δείχνει την προηγούμενη κατάσταση (π.χ. "Reviewed") μέχρι το

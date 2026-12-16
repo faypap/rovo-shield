@@ -2,6 +2,7 @@ const NEAR_WHITE = 0.9;
 const MIN_CONTRAST = 1.5;
 const MIN_FONT_PX = 4;
 const MIN_OPACITY = 0.1;
+const MIN_PDF_PT = 2;
 
 const NAMED = {
   transparent: [0, 0, 0, 0],
@@ -130,8 +131,21 @@ export function hiddenReason(style) {
   return luminance(color) > NEAR_WHITE ? 'white' : null;
 }
 
-export function findHiddenText({ text = '', style } = {}) {
-  if (!style || !text.trim()) return [];
-  const reason = hiddenReason(style);
-  return reason ? [{ kind: 'hidden-text', reason, text, style }] : [];
+// `size` is the rendered height in points and `fill` a hex colour, both from the PDF
+// operators. A PDF has no background we can read, so like a page without one it is
+// taken as white.
+export function pdfHiddenReason({ size, fill }) {
+  if (Number.isFinite(size) && size < MIN_PDF_PT) return 'tiny-font';
+  const color = parseColor(fill);
+  if (color && luminance(color) > NEAR_WHITE) return 'white';
+  return null;
+}
+
+// `reason` comes from a reader that already knows why the text is hidden, such as the
+// PDF reader. Otherwise the style decides.
+export function findHiddenText({ text = '', style, reason } = {}) {
+  if (!text.trim()) return [];
+  const why = reason ?? (style ? hiddenReason(style) : null);
+  if (!why) return [];
+  return [{ kind: 'hidden-text', reason: why, text, ...(style && { style }) }];
 }

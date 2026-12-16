@@ -231,7 +231,7 @@ test('projects are searched as the admin, with the query escaped', async () => {
 });
 
 describe('test issue', () => {
-  test('creates one issue in the chosen project and saves nothing', async () => {
+  test('creates one issue in the chosen project and saves only its mark', async () => {
     expect(await run('sendTest', choice)).toEqual({ key: 'SEC-1' });
     expect(posts()).toHaveLength(1);
     const [path, { body }] = posts()[0];
@@ -242,7 +242,7 @@ describe('test issue', () => {
       summary: 'Rovo Shield test issue',
       description: { type: 'doc' },
     });
-    expect(data.size).toBe(0);
+    expect([...data.keys()]).toEqual([expect.stringMatching(/^own:jira:/)]);
   });
 
   test('is not sent when the check fails', async () => {

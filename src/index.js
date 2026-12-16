@@ -5,6 +5,7 @@ import { report } from './log.js';
 import { ownSite } from './rules/links.js';
 import { scanEntries } from './rules/scan.js';
 import { openSecurityIssue } from './security/open.js';
+import { isOwn } from './security/own.js';
 import { adfSegments, issueSegments } from './segments/adf.js';
 import { storageSegments } from './segments/storage.js';
 import { publishStatus } from './status.js';
@@ -29,10 +30,12 @@ const FILES = 'files';
 // A storage error must not hide the findings from the logs.
 async function scan(
   ref,
-  { source, version, segments, internal, partial },
+  { source, version, segments, internal, partial, own = false },
   changed,
 ) {
-  const findings = await reviewFindings(scanEntries(segments, { internal }));
+  const findings = own
+    ? []
+    : await reviewFindings(scanEntries(segments, { internal }));
   try {
     const record = await saveScan(ref, {
       source,
@@ -140,13 +143,13 @@ async function scanFile(meta, internal, changed, later = false) {
   }
   const result = await scan(
     ref,
-    { source, version, segments: [file], internal },
+    { source, version, segments: file.segments, internal },
     changed,
   );
   return { ref, ...result };
 }
 
-// The text of a file as a segment, or why it could not be read.
+// The segments of a file, or why it could not be read.
 async function readFile({ id, pageId, mediaType }) {
   const res = await api
     .asApp()
@@ -155,11 +158,21 @@ async function readFile({ id, pageId, mediaType }) {
     );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   if (mediaType !== PDF) {
-    return { text: await res.text(), where: 'attachment:text' };
+    return { segments: [{ text: await res.text(), where: 'attachment:text' }] };
   }
   try {
-    const text = await pdfText(await res.arrayBuffer());
-    return { text, where: 'attachment:pdf' };
+    const { text, hidden } = await pdfText(await res.arrayBuffer());
+    // Hidden runs come first: an injection in them is reported once, as hidden.
+    return {
+      segments: [
+        ...hidden.map(({ text, reason }) => ({
+          text,
+          reason,
+          where: 'attachment:pdf',
+        })),
+        { text, where: 'attachment:pdf' },
+      ],
+    };
   } catch (e) {
     if (e instanceof PdfError) return { partial: `pdf ${e.message}` };
     throw e;
@@ -327,17 +340,21 @@ export async function onJira(event) {
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
     const { fields } = await res.json();
     // Agents read the summary as context too, often before the description.
+    const segments = issueSegments(fields);
+    // Our own security issues quote kinds of attacks, which the rules would flag.
+    const own = await isOwn(ref.item, segments).catch(() => false);
     const result = await scan(
       ref,
       {
         source: 'body',
         version: timeOf(fields.updated),
-        segments: issueSegments(fields),
+        segments,
         internal,
+        own,
       },
       changed,
     );
-    report('jira:issue', key, result);
+    report('jira:issue', key, { ...result, ...(own && { own }) });
   } catch (e) {
     report('jira:issue', key, { error: e.message });
   }

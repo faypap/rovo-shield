@@ -1,6 +1,8 @@
 import { route } from '@forge/api';
 import { asApp } from '../jira.js';
+import { report } from '../log.js';
 import { clip } from '../text.js';
+import { rememberOwn } from './own.js';
 
 // A paragraph is a string, or { text, href } for a link.
 function paragraph(item) {
@@ -42,5 +44,12 @@ export async function createIssue(
   });
   if (!res.ok) throw new Error(`${res.status} ${clip(await res.text())}`);
   const { id, key } = await res.json();
+  // The issue exists now: a failure here must not look like a failed creation, which
+  // would open a second one.
+  try {
+    await rememberOwn(id);
+  } catch (e) {
+    report('jira:own', key, { error: e.message });
+  }
   return { id, key };
 }
