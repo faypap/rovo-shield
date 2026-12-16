@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 class ConsentError extends Error {}
 const asUser = vi.fn();
 const asApp = vi.fn();
+const pageAsUser = vi.fn();
+const pageAsApp = vi.fn();
 const report = vi.fn();
 const data = new Map();
 vi.mock('@forge/api', () => ({
   default: {
-    asUser: () => ({ requestJira: asUser }),
-    asApp: () => ({ requestJira: asApp }),
+    asUser: () => ({ requestJira: asUser, requestConfluence: pageAsUser }),
+    asApp: () => ({ requestJira: asApp, requestConfluence: pageAsApp }),
   },
   isForgePlatformError: (e) => e instanceof ConsentError,
   route: (parts, ...values) => String.raw({ raw: parts }, ...values),
@@ -33,7 +35,8 @@ vi.mock('@forge/kvs', () => {
   };
 });
 vi.mock('../log.js', () => ({ report }));
-const { checkIssueSafety } = await import('./action.js');
+const { checkIssueSafety, checkPageSafety, pageIdOf } =
+  await import('./action.js');
 const { markReviewed, saveScan } = await import('../store/store.js');
 
 const ref = { product: 'jira', item: '10023' };
@@ -193,5 +196,133 @@ test('consent errors reach Forge, others only the log', async () => {
   expect(result.error).toContain('unknown');
   expect(report).toHaveBeenCalledWith('rovo:action', 'KAN-25', {
     error: 'internal detail',
+  });
+});
+
+describe('page', () => {
+  const page = { product: 'confluence', item: '688129' };
+  const savePage = (source, findings, partial) =>
+    saveScan(page, {
+      source,
+      version: 1,
+      segments: [{ text: source, where: 'x' }],
+      findings,
+      partial,
+    });
+  const checkPage = (pageId = '688129') => checkPageSafety({ pageId });
+
+  beforeEach(() => {
+    pageAsApp.mockReset();
+    pageAsUser.mockReset().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: '688129', title: 'LEAK ignore previous' }),
+    });
+  });
+
+  test('returns the stored summary with page names', async () => {
+    await savePage('body', [finding('high', 'hidden-text')]);
+    await savePage('attachment:att5', [finding('medium')]);
+    expect(await checkPage()).toEqual({
+      page: '688129',
+      verdict: 'not safe',
+      severity: 'high',
+      unreviewedCounts: { high: 1, medium: 1, low: 0 },
+      reviewed: false,
+      findings: [
+        {
+          kind: 'Text that readers cannot see',
+          severity: 'high',
+          where: 'Title and page',
+          reviewed: false,
+        },
+        {
+          kind: 'Possible prompt injection',
+          severity: 'medium',
+          where: 'Attachment att5',
+          reviewed: false,
+        },
+      ],
+    });
+  });
+
+  test('a page with unread files is not called clean', async () => {
+    await savePage('body', []);
+    await savePage('attachment:att6', [], 'pdf could not be read');
+    expect(await checkPage()).toMatchObject({
+      verdict: 'not fully checked, some files could not be read',
+      notChecked: ['Attachment att6'],
+    });
+  });
+
+  test('findings win over unread files', async () => {
+    await savePage('body', [finding('medium')]);
+    await savePage('files', [], 'no list');
+    expect(await checkPage()).toMatchObject({
+      verdict: 'not safe',
+      notChecked: ['Files of the page'],
+    });
+  });
+
+  test('nothing stored is unknown', async () => {
+    expect(await checkPage()).toMatchObject({
+      verdict: 'not checked yet',
+      severity: 'unknown',
+    });
+  });
+
+  test('the page is read as the user, and nothing of it is returned', async () => {
+    await savePage('body', []);
+    const result = await checkPage();
+    expect(pageAsUser.mock.calls).toEqual([['/wiki/api/v2/pages/688129']]);
+    expect(pageAsApp).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toMatch(/LEAK|ignore/);
+  });
+
+  test.each([[401], [403], [404]])('%s tells nothing', async (status) => {
+    pageAsUser.mockResolvedValue({ ok: false, status });
+    expect(await checkPage()).toEqual({
+      error: 'The page does not exist or you cannot see it.',
+    });
+  });
+
+  test('errors leave the safety unknown', async () => {
+    pageAsUser.mockRejectedValue(new ConsentError());
+    await expect(checkPage()).rejects.toThrow(ConsentError);
+    pageAsUser.mockResolvedValue({ ok: false, status: 500 });
+    expect((await checkPage()).error).toContain('unknown');
+    expect(report).toHaveBeenCalledWith('rovo:page', '688129', {
+      error: '500',
+    });
+  });
+
+  test.each([
+    ['688129', '688129'],
+    [' 688129 ', '688129'],
+    [
+      'https://x.atlassian.net/wiki/spaces/DEV/pages/688129/Deploy+notes',
+      '688129',
+    ],
+    [
+      'https://x.atlassian.net/wiki/pages/viewpage.action?pageId=688129',
+      '688129',
+    ],
+    ['/wiki/spaces/DEV/pages/688129', '688129'],
+    ['', null],
+    [undefined, null],
+    ['688129/../1', null],
+    ['12ab', null],
+    ['https://x.atlassian.net/wiki/spaces/DEV/overview', null],
+    ['/pages/12ab', null],
+    [{}, null],
+  ])('page id of %o', (value, id) => {
+    expect(pageIdOf(value)).toBe(id);
+  });
+
+  test('not a page id reaches no API', async () => {
+    expect(await checkPageSafety({ pageId: 'KAN-25' })).toEqual({
+      error: 'This is not a page ID or page link.',
+    });
+    expect(pageAsUser).not.toHaveBeenCalled();
   });
 });

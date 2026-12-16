@@ -329,9 +329,9 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
 - Το `getOperatorList` δεν αποσυμπιέζει εικόνες: PDF με εικόνα 6000x6000 (108 MB
   αποσυμπιεσμένη) έδωσε RSS 33 MB και 8 ms, όσο και το `getTextContent`.
 - Όρια: κάτω από 2pt ή luminance > 0.9 (σαν `color` χωρίς background στο storage).
-- Δοκιμή στο development 5.12.0: το hidden-white.pdf (λευκή εντολή 1pt) έβγαλε
-  hidden-text high και injection high και άνοιξε το SEC-10. Το footnote.pdf (γκρι
-  κείμενο, footnote 7pt, Tf 1 με Tm 11) έδειξε "Safe for agents".
+- Δοκιμή στο development 5.12.0 (rovoshield-dev): το hidden-white.pdf (λευκή εντολή
+  1pt) έβγαλε hidden-text high και injection high και άνοιξε το SEC-10. Το
+  footnote.pdf (γκρι κείμενο, footnote 7pt, Tf 1 με Tm 11) έδειξε "Safe for agents".
 
 ### Δικά μας security issues (16/12/2026)
 - Το `ignoreSelf` κόβει μόνο τα events από ενέργειες του app. Όταν άνθρωπος άλλαξε
@@ -343,6 +343,17 @@ write:attachment:jira. Προστέθηκαν αντί για το ευρύτε�
 - Δοκιμή στο development 5.12.0: αλλαγή assignee στο SEC-10 έδωσε `own:true` στο log.
   Μετά από edit του description ελέγχθηκε κανονικά.
 - Τα SEC-1 έως SEC-9 είναι παλαιότερα και δεν έχουν mark.
+
+### Shield Analyst: check-page-safety (16/12/2026)
+- Το rovoshield-dev δεν έχει Rovo. Δοκιμή στο one-atlas-euoc με development 5.12.0.
+- Σελίδα με το hidden-white.pdf: "Not safe", 2 high, χωρίς περιεχόμενο.
+- Page 1: unknown. "Summarize": άρνηση.
+- Draft: "not checked yet". Δημοσιευμένη καθαρή σελίδα: "no known risk".
+- Το `asUser().requestConfluence` από Rovo action δούλεψε χωρίς νέο scope
+  (`read:page:confluence`).
+- Το απλό Rovo στην ίδια σελίδα παρέθεσε ολόκληρη την κρυφή εντολή του PDF. Το Rovo
+  διαβάζει το κείμενο των PDF attachments, κρυφό κείμενο μαζί. Αυτό είναι ακριβώς το
+  vector που καλύπτει το app, και καλό υλικό για το demo.
 
 ## Ανοιχτά ρίσκα (με σειρά προτεραιότητας)
 1. Κλήση LLM μέσα από το Forge: native λύση υπάρχει (Forge LLMs, βλ. πάνω) και

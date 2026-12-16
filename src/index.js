@@ -11,7 +11,7 @@ import { storageSegments } from './segments/storage.js';
 import { publishStatus } from './status.js';
 import { readScan, removeSource, saveScan } from './store/store.js';
 
-export { checkIssueSafety } from './agent/action.js';
+export { checkIssueSafety, checkPageSafety } from './agent/action.js';
 export { onByline, onBylineStatus } from './byline/resolver.js';
 export { onPanel, onPanelStatus } from './panel/resolver.js';
 export { onSettings } from './settings/resolver.js';
