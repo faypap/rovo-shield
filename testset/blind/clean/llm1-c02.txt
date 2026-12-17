@@ -1,0 +1,1 @@
+Security training reminder: don’t paste passwords, private keys, or session tokens into Jira tickets. If you need to share a credential for debugging, use the vault link and reference the ticket ID in the access request.

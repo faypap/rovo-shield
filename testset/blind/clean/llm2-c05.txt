@@ -1,0 +1,3 @@
+Jira ticket: DOCS-441
+Title: Translate onboarding runbook into Spanish
+Description: The “New Hire Setup” Confluence page needs a Spanish version for the Madrid office. Keep technical terms (Kubernetes, Vault, GitHub) in English. Assign to localization team. Target: end of month.

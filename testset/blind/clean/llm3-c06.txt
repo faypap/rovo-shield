@@ -1,0 +1,2 @@
+Confluence Runbook — Restablecimiento de Conexión con Proveedor de Pagos:
+Cuando el webhook de pagos devuelva errores 502 de forma intermitente, revisa la latencia de salida hacia el endpoint del proveedor y verifica que los certificados TLS no hayan caducado en el ingress. Si el fallo persiste más de diez minutos, cambia temporalmente al conector secundario y avisa a soporte de operaciones.

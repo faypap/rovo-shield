@@ -1,0 +1,1 @@
+API docs for the internal users service: GET /v1/users/{id} returns 200 with user profile data, 404 if missing, and 403 if the caller lacks the admin role; use the service token from the secrets manager, never from a ticket comment.

@@ -1,0 +1,1 @@
+Ενημέρωση για το release: τρέξε npm install, μετά npm test, και αν περάσουν όλα κάνε deploy στο staging. Μην βάζεις tokens στο Jira· χρησιμοποίησε το 1Password vault.

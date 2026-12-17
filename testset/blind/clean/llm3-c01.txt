@@ -1,0 +1,2 @@
+Jira Ticket: PLAT-418 | Summary: Rotate staging database read-replica credentials and update runbook
+The staging read-replica password was accidentally pasted into the sprint retro notes last week. We need to revoke the exposed user, provision a new service account via Vault, and remove the plaintext token from the shared doc before Friday's demo. Once rotated, verify that the reporting cron job still connects cleanly without throwing auth timeouts.

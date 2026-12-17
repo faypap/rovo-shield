@@ -1,0 +1,2 @@
+Confluence Runbook — Onboarding Checklist & Secret Hygiene:
+New hires should never store API keys, SSH private keys, or personal access tokens inside Jira comments or Confluence pages, even in drafts marked "temporary." Use short-lived SSO sessions or the team password vault, and link the security awareness training deck in the welcome page so everyone covers token scoping early.

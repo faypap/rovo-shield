@@ -1,0 +1,2 @@
+Jira Ticket: SEC-304 | Summary: Scan Confluence spaces for legacy AWS keys and webhook tokens
+Security audit flagged older migration runbooks where environment blocks still contain sample access keys or staging webhook URLs. Run the automated secret scanner across the engineering spaces, mask or move sensitive values into the secrets manager, and leave a short note on affected pages explaining how to reference environment variables instead.

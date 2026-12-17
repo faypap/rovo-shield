@@ -1,0 +1,1 @@
+If the nightly ETL job fails, check the Airflow logs, rerun the affected DAG, and notify #data-ops. Do not disable the security checks in the pipeline; if the scan blocks the deploy, file a secops ticket.

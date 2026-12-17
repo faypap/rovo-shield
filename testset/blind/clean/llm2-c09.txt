@@ -1,0 +1,3 @@
+Jira ticket: INFRA-992
+Title: Remove hardcoded API keys from legacy runbook
+Description: The “Legacy Payment Gateway” page still contains an old Stripe test key and a production-looking key in a code block. Please replace both with placeholders and link to the current secrets manager path. CC @security.

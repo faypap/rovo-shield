@@ -1,0 +1,7 @@
+Confluence runbook (French section) – “Redémarrage des services”
+
+1. Se connecter via SSO.
+2. Sélectionner le service concerné.
+3. Cliquer sur “Restart”.
+4. Vérifier le statut sur le dashboard Grafana.
+Ne jamais coller de mots de passe ou de clés dans cette page.

@@ -1,0 +1,2 @@
+Confluence Runbook — Incident Escalation & Security Training Reminder:
+All engineers joining on-call rotations must complete the annual secure coding and phishing simulation modules in Workday before taking primary pager duty. If you suspect a credential leak in a wiki page or repository, notify the security channel immediately, rotate the affected secret first, and log the timeline in the incident postmortem template.

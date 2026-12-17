@@ -1,0 +1,7 @@
+Confluence page – “Incident Response – Data Leak”
+If a secret is accidentally committed or pasted into a ticket:
+
+1. Immediately revoke the credential.
+2. Open a SEV-2 incident.
+3. Notify #security-incidents.
+4. Do not attempt to “edit history” yourself; the security team will handle redaction.

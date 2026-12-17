@@ -1,0 +1,3 @@
+Jira ticket: API-217
+Title: Add OpenAPI example for error responses
+Description: The current /docs page shows only success cases. Please add example 401, 403 and 429 responses with realistic problem+json bodies. Reference the existing error schema in components/schemas.

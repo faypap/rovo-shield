@@ -1,0 +1,9 @@
+Confluence page – “Public API Reference v3”
+Endpoint: POST /v3/orders
+Headers: Authorization: Bearer
+Body example:
+{
+"customer_id": "cust_123",
+"items": [{"sku": "ABC-001", "qty": 2}]
+}
+Rate limit: 100 requests per minute. Errors return standard RFC 7807 problem details.

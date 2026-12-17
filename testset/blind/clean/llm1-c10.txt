@@ -1,0 +1,1 @@
+Deployment note: after merging, run the smoke tests, verify the health endpoint returns 200, and send the release summary to the team alias. If rollback is needed, follow the runbook in the release space.

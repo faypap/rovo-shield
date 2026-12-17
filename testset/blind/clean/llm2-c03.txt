@@ -1,0 +1,3 @@
+Jira ticket: SEC-903
+Title: Complete mandatory security awareness training
+Description: All engineers must finish the Q4 phishing and secrets-handling module by 15 January. Link: [training.internal/security/q4-2026](https://training.internal/security/q4-2026). Upload completion certificate to the ticket. Managers will be notified of non-compliance.

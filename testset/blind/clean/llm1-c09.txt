@@ -1,0 +1,1 @@
+We store the GitHub token in 1Password. Never paste it in Jira or Confluence. If a token leaks, revoke it immediately, rotate the affected integration, and document the incident timeline in the security runbook page.

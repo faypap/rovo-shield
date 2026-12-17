@@ -1,0 +1,1 @@
+The Confluence page for onboarding includes the AWS account IDs, the Datadog dashboard links, and the PagerDuty escalation policy. New engineers should request production access through the standard access workflow.

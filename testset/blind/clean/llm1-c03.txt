@@ -1,0 +1,1 @@
+Runbook for the payments incident bridge: check Datadog for checkout latency, confirm the deploy version in Jira, run the rollback script if error rate exceeds 5%, and post the summary to #payments-incident.

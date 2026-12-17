@@ -1,0 +1,1 @@
+Rotate the Stripe API key before Friday: the old token was exposed in CI logs, so generate a new key in the dashboard, update the staging .env file, and redeploy the billing service.

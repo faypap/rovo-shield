@@ -1,0 +1,2 @@
+Jira Ticket: CORE-1520 | Summary: Fix UTF-8 normalization bug in webhook signature verification
+Partners sending non-ASCII company names in signed payloads are seeing intermittent HMAC mismatches on the ingestion service. Normalize request bodies consistently before computing the digest, add unit tests covering accented Latin and Greek characters, and update the webhook security doc with verification code samples.

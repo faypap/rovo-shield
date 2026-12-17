@@ -1,0 +1,4 @@
+Confluence runbook – “Secret Rotation Procedure”
+Never paste production secrets into tickets, chat, or Confluence. Always use the Vault UI or CLI:
+`vault kv get secret/prod/app/db`
+After rotation, update the corresponding Kubernetes secret and restart the affected pods. Document the rotation date in the change log only (no values).

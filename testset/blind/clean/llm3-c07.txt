@@ -1,0 +1,2 @@
+Jira Ticket: DOCS-771 | Summary: Clarify idempotency keys and error payload schema for POST /v2/refunds
+Support noticed duplicate refund attempts when mobile clients retry after a gateway timeout. Add examples of the Idempotency-Key header, explain the 409 conflict response when a payload differs for an existing key, and link the troubleshooting section directly from the checkout runbook.

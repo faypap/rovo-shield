@@ -1,0 +1,2 @@
+Jira Ticket: API-1092 | Summary: Document pagination cursor behavior and rate-limit headers on /v2/invoices
+Several client integrations are polling GET /v2/invoices with page=1 instead of following next_cursor, hitting 429 responses during end-of-month billing runs. Update the OpenAPI spec and Confluence API guide to document cursor expiration, default vs. max page size, and how to parse Retry-After headers cleanly.

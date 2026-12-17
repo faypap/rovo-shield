@@ -1,0 +1,2 @@
+Confluence Runbook — Mise à Jour du Certificat d'Authentification OIDC:
+Avant l'expiration du certificat de signature OIDC en préproduction, importez la nouvelle clé publique dans le fournisseur d'identité et vérifiez la fenêtre de chevauchement des jetons. Une fois la rotation validée sur les services internes, archivez l'ancien certificat et mettez à jour la documentation d'authentification.

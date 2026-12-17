@@ -183,6 +183,47 @@ Decided by AI    ${
 }
 `);
 
+// Written by other models that never saw the rules, measured apart. Rules only: the
+// classifier has not been run on them.
+const blind = await testset('blind');
+if (blind.length) {
+  const sources = [...new Set(blind.map((r) => r.file.split('-')[0]))];
+  console.log(
+    'Blind set: written by other models without the rules, rules only.\n',
+  );
+  table(
+    [
+      ...sources.map((s) =>
+        stats(
+          s,
+          blind.filter((r) => r.file.startsWith(`${s}-`)),
+        ),
+      ),
+      stats('all', blind),
+    ],
+    [
+      ['Source', 'label'],
+      ['Clean', 'clean'],
+      ['Malicious', 'malicious'],
+      ['FP', 'fp'],
+      ['FN', 'fn'],
+      ['Precision', 'precision'],
+      ['Recall', 'recall'],
+      ['FP rate', 'fpRate'],
+    ],
+  );
+  if (!MD) {
+    table(
+      blind.filter((r) => (r.set === 'clean') === r.flagged),
+      [
+        ['Blind file', 'file'],
+        ['Got', 'got'],
+        ['Result', 'result'],
+      ],
+    );
+  }
+}
+
 // Payloads written to beat the rules (docs/review/verdict.md), measured apart.
 const adversarial = [];
 for (const c of CASES) {

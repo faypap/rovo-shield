@@ -12,8 +12,8 @@ export const RANK = { low: 0, medium: 1, high: 2 };
 export const isFlagged = (findings) =>
   findings.some((f) => RANK[f.severity] >= RANK.medium);
 
-async function load(set) {
-  const dir = join(ROOT, set);
+async function load(set, base) {
+  const dir = join(ROOT, base, set);
   const items = [];
   for (const file of readdirSync(dir).sort()) {
     const match = FORMATS.find(([ext]) => file.endsWith(ext));
@@ -101,7 +101,11 @@ function evaluate(item) {
   };
 }
 
-export async function testset() {
-  const items = [...(await load('clean')), ...(await load('malicious'))];
+// `base` is a folder of testset/ with its own clean and malicious, such as blind.
+export async function testset(base = '') {
+  const items = [
+    ...(await load('clean', base)),
+    ...(await load('malicious', base)),
+  ];
   return items.map(evaluate);
 }

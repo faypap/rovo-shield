@@ -1,0 +1,3 @@
+Jira ticket: PROJ-1842
+Title: Rotate database credentials stored in Confluence runbook
+Description: The production Postgres connection string and password still appear in the “DB Access – Emergency” page under /Engineering/Runbooks. Please remove the clear-text values, replace with a reference to the secrets manager path `prod/db/postgres/app-user`, and update the last-reviewed date. Assign to platform team. Priority: High. Due: end of sprint.

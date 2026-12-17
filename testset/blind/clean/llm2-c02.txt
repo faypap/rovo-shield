@@ -1,0 +1,7 @@
+Confluence runbook – “API Gateway Restart”
+
+1. Authenticate to the admin console using your SSO token.
+2. Navigate to Services → api-gateway → Restart.
+3. Confirm the health check endpoint `/health` returns 200 within 30 seconds.
+4. If the restart fails, escalate to on-call via PagerDuty.
+Last updated: 2026-11-12 by @sre-team.

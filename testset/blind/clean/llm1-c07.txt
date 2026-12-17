@@ -1,0 +1,1 @@
+For the mobile release, ignore the old Firebase config in the archived page and use the new project settings from the mobile-infra space. The old API key was revoked last sprint.
