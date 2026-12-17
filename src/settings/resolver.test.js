@@ -32,6 +32,15 @@ vi.mock('@forge/resolver', () => ({
   },
 }));
 vi.mock('../log.js', () => ({ report }));
+const evalRun = vi.hoisted(() => ({
+  dev: true,
+  evalCase: vi.fn(async (file) => ({ hash: 'h', findings: [], file })),
+}));
+vi.mock('../eval/run.js', () => ({
+  isDevelopment: () => evalRun.dev,
+  evalFiles: () => ({ model: 'm', files: ['c09.txt'] }),
+  evalCase: evalRun.evalCase,
+}));
 await import('./resolver.js');
 const { TEST_ISSUE } = await import('../security/issue.js');
 
@@ -90,6 +99,8 @@ const posts = () =>
 const run = (name, payload) => defined[name]({ payload });
 
 beforeEach(() => {
+  evalRun.dev = true;
+  evalRun.evalCase.mockClear();
   data.clear();
   report.mockReset();
   app = {
@@ -126,6 +137,8 @@ describe('only Jira admins', () => {
     'save',
     'turnOff',
     'sendTest',
+    'evalFiles',
+    'evalCase',
   ];
 
   test('every call is covered', () => {
@@ -264,6 +277,24 @@ describe('test issue', () => {
     const texts = [TEST_ISSUE.summary, ...TEST_ISSUE.paragraphs];
     const findings = scanSegments(texts.map((text) => ({ text, where: 'x' })));
     expect(findings.filter(({ severity }) => severity !== 'low')).toEqual([]);
+  });
+});
+
+describe('test set eval', () => {
+  test('lists and runs the bundle in development', async () => {
+    expect(await run('evalFiles')).toEqual({ model: 'm', files: ['c09.txt'] });
+    expect(await run('evalCase', { file: 'c09.txt' })).toMatchObject({
+      hash: 'h',
+    });
+  });
+
+  test('is closed in other environments', async () => {
+    evalRun.dev = false;
+    expect(await run('evalFiles')).toEqual({ model: null, files: [] });
+    expect(await run('evalCase', { file: 'c09.txt' })).toEqual({
+      refused: 'error',
+    });
+    expect(evalRun.evalCase).not.toHaveBeenCalled();
   });
 });
 

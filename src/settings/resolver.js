@@ -1,5 +1,6 @@
 import { isForgePlatformError, route } from '@forge/api';
 import Resolver from '@forge/resolver';
+import { evalCase, evalFiles, isDevelopment } from '../eval/run.js';
 import { asUser, isAdmin, read } from '../jira.js';
 import { report } from '../log.js';
 import { createIssue, TEST_ISSUE } from '../security/issue.js';
@@ -64,5 +65,14 @@ define('sendTest', async (choice) => {
     return { refused: 'create', detail: e.message };
   }
 });
+
+// The test set eval for scripts/eval-cases.mjs, closed outside development.
+define('evalFiles', () =>
+  isDevelopment() ? evalFiles() : { model: null, files: [] },
+);
+
+define('evalCase', ({ file }) =>
+  isDevelopment() ? evalCase(file) : { refused: 'error' },
+);
 
 export const onSettings = resolver.getDefinitions();

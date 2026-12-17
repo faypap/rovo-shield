@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
   Button,
+  CodeBlock,
+  Heading,
   Inline,
   Label,
   LoadingButton,
@@ -45,6 +47,47 @@ const projectOption = ({ id, key, name }) => ({
 });
 const typeOption = ({ id, name }) => ({ value: id, label: name });
 
+// Development only: runs the bundled test set documents through the classifier and
+// shows testset/ai-results.json to paste back into the repo.
+const Eval = ({ model, files }) => {
+  const [done, setDone] = useState(null);
+  const [running, setRunning] = useState(false);
+
+  const start = async () => {
+    setRunning(true);
+    setDone(null);
+    const results = {};
+    for (const file of files) {
+      const result = await call('evalCase', { file });
+      if (result.refused) {
+        setDone({ error: `${file}: ${result.refused}` });
+        setRunning(false);
+        return;
+      }
+      results[file] = result;
+    }
+    const date = new Date().toISOString().slice(0, 10);
+    setDone({ json: JSON.stringify({ model, date, results }, null, 2) });
+    setRunning(false);
+  };
+
+  return (
+    <Stack space="space.100" alignInline="start">
+      <Heading size="small">Test set eval (development only)</Heading>
+      <Text>{`${files.length} documents, one classifier call or more each.`}</Text>
+      <LoadingButton isLoading={running} onClick={start}>
+        Run eval
+      </LoadingButton>
+      {done?.error && (
+        <SectionMessage appearance="warning">
+          <Text>{done.error}</Text>
+        </SectionMessage>
+      )}
+      {done?.json && <CodeBlock language="json" text={done.json} />}
+    </Stack>
+  );
+};
+
 const Settings = () => {
   const [target, setTarget] = useState(undefined);
   const [projects, setProjects] = useState([]);
@@ -53,6 +96,7 @@ const Settings = () => {
   const [type, setType] = useState(null);
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
+  const [evalSet, setEvalSet] = useState(null);
   const lastSearch = useRef(0);
   const lastTypes = useRef(0);
 
@@ -90,6 +134,8 @@ const Settings = () => {
       // always a deliberate one.
       setTarget(result.target);
       findProjects('');
+      const set = await call('evalFiles');
+      if (set.files?.length) setEvalSet(set);
     })();
   }, []);
 
@@ -202,6 +248,7 @@ const Settings = () => {
           </Button>
         )}
       </Inline>
+      {evalSet && <Eval model={evalSet.model} files={evalSet.files} />}
     </Stack>
   );
 };
