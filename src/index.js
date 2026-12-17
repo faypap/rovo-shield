@@ -29,7 +29,7 @@ const LATER = 'not read yet';
 // 1 read PDF text, 2 finds white and tiny text in PDFs, 3 also invisible render modes
 // and transparent fills, 4 also text off the page and any text pdf.js leaves out.
 // Records from before 1 have none.
-const READER = 4;
+const READER = 5;
 // Stands for the list of files of a page when it could not be read.
 const FILES = 'files';
 

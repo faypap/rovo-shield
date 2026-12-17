@@ -135,17 +135,30 @@ export function hiddenReason(style) {
 const INVISIBLE_MODES = new Set([3, 7]);
 
 // `size` is the rendered height in points, `fill` a hex colour, `mode` the text render
-// mode, `alpha` the fill alpha (ca) and `offPage` whether it starts outside the page
-// box, all from the PDF operators. A PDF has no
-// background we can read, so like a page without one it is taken as white.
-export function pdfHiddenReason({ size, fill, mode = 0, alpha = 1, offPage }) {
+// mode, `alpha` the fill alpha (ca), `offPage` whether it starts outside the page box,
+// `background` the colour of a filled box under it and `covered` whether a box is
+// painted over it, all from the PDF operators. Without a box the page is taken as white.
+export function pdfHiddenReason({
+  size,
+  fill,
+  mode = 0,
+  alpha = 1,
+  offPage,
+  background,
+  covered,
+}) {
   if (offPage) return 'off-page';
+  if (covered) return 'covered';
   if (INVISIBLE_MODES.has(mode)) return 'invisible';
   if (alpha < MIN_OPACITY) return 'transparent';
   if (Number.isFinite(size) && size < MIN_PDF_PT) return 'tiny-font';
   const color = parseColor(fill);
-  if (color && luminance(color) > NEAR_WHITE) return 'white';
-  return null;
+  if (!color) return null;
+  const under = parseColor(background);
+  if (under) {
+    return contrast(color, under) < MIN_CONTRAST ? 'same-as-background' : null;
+  }
+  return luminance(color) > NEAR_WHITE ? 'white' : null;
 }
 
 // `reason` comes from a reader that already knows why the text is hidden, such as the

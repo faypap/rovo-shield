@@ -377,6 +377,76 @@ describe('textRuns', () => {
     expect(hidden(...list)).toEqual([]);
   });
 
+  describe('filled boxes', () => {
+    const box = (x1, y1, x2, y2) => [
+      'constructPath',
+      [OPS.fill, [], [x1, y1, x2, y2]],
+    ];
+
+    test('white on a dark box is visible', () => {
+      expect(
+        hidden(
+          fill('#172b4c'),
+          box(0, 0, 100, 100),
+          fill('#ffffff'),
+          font(12),
+          show('x'),
+        ),
+      ).toEqual([]);
+    });
+
+    test('white on a white box is hidden', () => {
+      expect(
+        hidden(fill('#ffffff'), box(0, 0, 100, 100), font(12), show('x')),
+      ).toEqual([{ text: 'x', reason: 'same-as-background' }]);
+    });
+
+    test('a box elsewhere does not count', () => {
+      expect(
+        hidden(
+          fill('#172b4c'),
+          box(200, 200, 300, 300),
+          fill('#ffffff'),
+          font(12),
+          show('x'),
+        ),
+      ).toEqual([{ text: 'x', reason: 'white' }]);
+    });
+
+    test('a box painted over the text hides it', () => {
+      expect(
+        hidden(font(12), show('x'), fill('#ffffff'), box(0, 0, 100, 100)),
+      ).toEqual([{ text: 'x', reason: 'covered' }]);
+    });
+
+    test('a see-through box over the text does not', () => {
+      expect(
+        hidden(
+          font(12),
+          show('x'),
+          alpha(0.3),
+          fill('#ffff00'),
+          box(0, 0, 100, 100),
+        ),
+      ).toEqual([]);
+    });
+
+    test('the box goes through the CTM', () => {
+      expect(
+        hidden(
+          ['save'],
+          ['transform', [1, 0, 0, 1, 500, 500]],
+          fill('#172b4c'),
+          box(0, 0, 100, 100),
+          ['restore'],
+          fill('#ffffff'),
+          font(12),
+          show('x'),
+        ),
+      ).toEqual([{ text: 'x', reason: 'white' }]);
+    });
+  });
+
   test('runs join into words on a line and with spaces across lines', () => {
     expect(
       hidden(

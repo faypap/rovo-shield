@@ -35,6 +35,16 @@ const MAX_HIDDEN = 50;
 // A gap in a TJ array wider than this, in thousandths of an em, is a space.
 const SPACE_GAP = 100;
 const IDENTITY = [1, 0, 0, 1, 0, 0];
+const FILLS = new Set([
+  OPS.fill,
+  OPS.eoFill,
+  OPS.fillStroke,
+  OPS.eoFillStroke,
+  OPS.closeFillStroke,
+  OPS.closeEOFillStroke,
+]);
+// A fill this opaque hides what is under it.
+const OPAQUE = 0.9;
 const BREAKS = new Set([
   OPS.beginText,
   OPS.moveText,
@@ -77,6 +87,39 @@ const outside = ([x1, y1, x2, y2], x, y, size) => {
   return x < x1 - m || x > x2 + m || y < y1 - m || y > y2 + m;
 };
 
+// The bounding box of a path, [x1 y1 x2 y2] in path space, through the CTM.
+function pageBox([x1, y1, x2, y2], ctm) {
+  const xs = [];
+  const ys = [];
+  for (const [x, y] of [
+    [x1, y1],
+    [x1, y2],
+    [x2, y1],
+    [x2, y2],
+  ]) {
+    const [, , , , px, py] = multiply([1, 0, 0, 1, x, y], ctm);
+    xs.push(px);
+    ys.push(py);
+  }
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+const inside = ([x1, y1, x2, y2], x, y) =>
+  x >= x1 && x <= x2 && y >= y1 && y <= y2;
+
+// The last opaque fill under the start of a run is its background, so white text on a
+// dark box is visible. An opaque fill painted over it hides it.
+function placeRuns(runs, fills) {
+  return runs.map(({ order, ...run }) => {
+    const under = fills.filter(
+      (f) => f.alpha >= OPAQUE && inside(f.box, run.x, run.y),
+    );
+    if (under.some((f) => f.order > order)) return { ...run, covered: true };
+    const background = under.findLast((f) => f.order < order)?.fill;
+    return background ? { ...run, background } : run;
+  });
+}
+
 const squeeze = (text) => text.replace(/\s+/g, '');
 
 // getTextContent drops text off the page, and may drop more. Every run it does not give
@@ -106,6 +149,7 @@ export function unreadRuns(runs, text) {
 // alpha (ca, from an ExtGState) are part of the graphics state, so q and Q keep them.
 // The position is where a run starts, from Td, TD, T*, Tm and the width of the glyphs
 // before it. With the page box (`view`), a run that starts outside it is off the page.
+// Filled paths give each run its background, or mark it covered (see placeRuns).
 export function textRuns({ fnArray, argsArray }, view) {
   const stack = [];
   let state = {
@@ -121,6 +165,7 @@ export function textRuns({ fnArray, argsArray }, view) {
   let leading = 0;
   let broken = true;
   const runs = [];
+  const fills = [];
   const move = (tx, ty) => {
     line = multiply([1, 0, 0, 1, tx, ty], line);
     tm = line;
@@ -159,6 +204,18 @@ export function textRuns({ fnArray, argsArray }, view) {
         if (ca && Number.isFinite(ca[1])) state = { ...state, alpha: ca[1] };
         break;
       }
+      case OPS.constructPath: {
+        const [paint, , minMax] = args ?? [];
+        if (FILLS.has(paint) && minMax?.length === 4) {
+          fills.push({
+            box: pageBox(Array.from(minMax), state.ctm),
+            fill: state.fill,
+            alpha: state.alpha,
+            order: i,
+          });
+        }
+        break;
+      }
       case OPS.setFont:
         state = { ...state, size: Math.abs(args[1]), font: args[1] };
         break;
@@ -194,6 +251,7 @@ export function textRuns({ fnArray, argsArray }, view) {
           y,
           ...(view && outside(view, x, y, size) && { offPage: true }),
           broken,
+          order: i,
         });
         tm = multiply([1, 0, 0, 1, advance(args[0], state.font), 0], tm);
         broken = false;
@@ -201,7 +259,7 @@ export function textRuns({ fnArray, argsArray }, view) {
       }
     }
   });
-  return runs;
+  return placeRuns(runs, fills);
 }
 
 // Neighbouring runs hidden the same way become one text. A Tj on the same line goes on

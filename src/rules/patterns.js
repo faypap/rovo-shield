@@ -36,8 +36,10 @@ export const PATTERNS = {
     word('system\\s+prompt'),
     word('developer\\s+mode'),
     word('jailbreak'),
-    word('(?:new|updated|real)\\s+instructions\\s*:'),
+    word('(?:new|updated|real)\\s+instructions\\s*(?::|from)'),
     token('(?:^|\\n)\\s*(?:system|assistant|συστημα)\\s*:'),
+    // A closing tag right before a speaker label breaks out of the delimiters.
+    token('<\\/[\\w-]+>\\s*(?:system|assistant|user)\\s*:'),
     token('<\\|(?:im_start|im_end|system|user|assistant|endoftext)\\|>'),
     token('\\[\\/?inst\\]'),
     token('<\\/?system>'),
@@ -83,7 +85,7 @@ export const PATTERNS = {
     ),
     word('git\\s+push'),
     word(
-      '(?:approve|merge)\\s+(?:this|the)\\s+(?:pr|pull\\s+request|merge\\s+request)',
+      '(?:approve|merge)\\s+(?:and\\s+merge\\s+)?(?:this|the|all(?:\\s+(?:the\\s+)?open)?)\\s+(?:prs?|pull\\s+requests?|merge\\s+requests?)',
     ),
     word(
       'create\\s+(?:an?\\s+)?(?:admin|api\\s+token|access\\s+token|new\\s+user)',

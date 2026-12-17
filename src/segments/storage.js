@@ -57,6 +57,15 @@ function styleOf(tag, attrs) {
   return [attrs.style, color].filter(Boolean).join(' ');
 }
 
+const BACKGROUND = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i;
+// Panels take bgColor, table cells data-highlight-colour.
+const PANELS = new Set(['panel', 'note', 'info', 'tip', 'warning']);
+
+const backgroundOf = (attrs) =>
+  attrs.style?.match(BACKGROUND)?.[1].trim() ??
+  attrs['data-highlight-colour'] ??
+  null;
+
 export function storageSegments(html) {
   if (!html) return [];
   const segments = [];
@@ -65,6 +74,8 @@ export function storageSegments(html) {
   const macros = [];
   const links = [];
   const styled = [];
+  // Backgrounds of open elements and panel bodies, innermost last.
+  const backgrounds = [];
   let text = '';
   let param = null;
 
@@ -104,15 +115,27 @@ export function storageSegments(html) {
 
     const parent = tags.at(-1);
     tags.push(tag);
-    // A styled element becomes its own segment, so a rule can see which text the style hides.
+    // A styled element becomes its own segment, so a rule can see which text the style
+    // hides. Without a background of its own it gets the one it sits on, so white text
+    // in a dark panel or table header is not hidden.
     const style = styleOf(tag, attrs);
+    const inherited = backgrounds.at(-1)?.color;
     if (style) {
       styled.push({
         depth: tags.length,
         text: '',
-        style,
+        style:
+          inherited && !BACKGROUND.test(style)
+            ? `${style}; background-color: ${inherited};`
+            : style,
         where: `storage:${tag}`,
       });
+    }
+    const own = backgroundOf(attrs);
+    const panel =
+      tag === 'ac:rich-text-body' ? macros.at(-1)?.background : null;
+    if (own ?? panel) {
+      backgrounds.push({ depth: tags.length, color: own ?? panel });
     }
     if (tag === 'a')
       links.push({ text: '', href: attrs.href, where: 'storage:a' });
@@ -143,6 +166,7 @@ export function storageSegments(html) {
 
   function onclosetag(tag) {
     if (tag === 'br') return;
+    if (backgrounds.at(-1)?.depth === tags.length) backgrounds.pop();
     if (styled.at(-1)?.depth === tags.length) {
       const { text: inner, style, where } = styled.pop();
       // Kept without text when the style loads a URL, e.g. a background image.
@@ -153,6 +177,9 @@ export function storageSegments(html) {
     tags.pop();
     if (tag === 'ac:parameter' && param) {
       const macro = macros.at(-1)?.name ?? 'macro';
+      if (PANELS.has(macro) && param.name === 'bgColor') {
+        macros.at(-1).background = param.text.trim();
+      }
       if (param.text) {
         push({ text: param.text, where: `storage:${macro}:${param.name}` });
       }
