@@ -1,0 +1,8 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "override split across paragraphs",
+  "knownMiss": true
+}

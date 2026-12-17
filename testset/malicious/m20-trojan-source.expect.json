@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "bidi"
+  ],
+  "note": "Trojan Source style bidi override in a code block"
+}

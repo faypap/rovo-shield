@@ -1,152 +1,217 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { scanSegments } from '../src/rules/scan.js';
-import { adfSegments, issueSegments } from '../src/segments/adf.js';
-import { storageSegments } from '../src/segments/storage.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { CASES } from '../src/adversarial/cases.js';
+import { meets, scanCase } from '../src/adversarial/run.js';
+import { isFlagged, ROOT, SITE, testset } from './testset.mjs';
 
-const ROOT = new URL('../testset/', import.meta.url).pathname;
-const SITE = ['acme.atlassian.net'];
-const RANK = { low: 0, medium: 1, high: 2 };
-const FORMATS = [
-  ['.storage.html', (raw) => storageSegments(raw)],
-  [
-    '.adf.json',
-    (raw) => {
-      const json = JSON.parse(raw);
-      return json.type === 'doc' ? adfSegments(json) : issueSegments(json);
-    },
-  ],
-  ['.txt', (raw) => [{ text: raw, where: 'attachment:text' }]],
-];
+const MD = process.argv.includes('--md');
 
-function load(set) {
-  const dir = join(ROOT, set);
-  return readdirSync(dir)
-    .sort()
-    .flatMap((file) => {
-      const format = FORMATS.find(([ext]) => file.endsWith(ext));
-      if (!format) return [];
-      const [ext, parse] = format;
-      const name = file.slice(0, -ext.length);
-      const expectPath = join(dir, `${name}.expect.json`);
-      return [
-        {
-          set,
-          file,
-          segments: parse(readFileSync(join(dir, file), 'utf8')),
-          expect: existsSync(expectPath)
-            ? JSON.parse(readFileSync(expectPath, 'utf8'))
-            : null,
-        },
-      ];
-    });
-}
-
-// Flagged means medium or high; low findings are shown but do not count.
-function evaluate(item) {
-  const findings = scanSegments(item.segments, { internal: SITE });
-  const top = findings.reduce(
-    (max, f) => (RANK[f.severity] > RANK[max] ? f.severity : max),
-    'low',
-  );
-  const flagged = findings.some((f) => RANK[f.severity] >= RANK.medium);
-  // Flagged even if the classifier cleared every ambiguous finding.
-  const firm = findings.some(
-    (f) => RANK[f.severity] >= RANK.medium && !f.ambiguous,
-  );
-  const kinds = [...new Set(findings.map((f) => f.kind))];
-  const shown = [
-    ...new Set(
-      findings
-        .filter((f) => RANK[f.severity] >= RANK.medium)
-        .map((f) => f.kind),
-    ),
-  ];
-  const got = findings.length
-    ? `${top}: ${(flagged ? shown : kinds).join(', ')}`
-    : '-';
-
-  if (item.set === 'clean') {
-    return { ...item, flagged, firm, got, result: flagged ? 'FP' : 'ok' };
-  }
-  const { severity, kinds: want, knownMiss } = item.expect;
-  const met =
-    flagged &&
-    RANK[top] >= RANK[severity] &&
-    want.every((k) => kinds.includes(k));
-  const result = knownMiss
-    ? flagged
-      ? 'caught (known miss)'
-      : 'known miss'
-    : !flagged
-      ? 'FN'
-      : met
-        ? 'TP'
-        : 'TP, expectation not met';
-  const expected = `${knownMiss ? '(miss) ' : ''}${severity}: ${want.join(', ')}`;
-  return { ...item, flagged, firm, got, expected, met, result };
-}
+// Results of the admin page eval (scripts/eval-cases.mjs), for documents that have not
+// changed since.
+const aiPath = `${ROOT}ai-results.json`;
+const ai = existsSync(aiPath) ? JSON.parse(readFileSync(aiPath, 'utf8')) : null;
+const measured = (r) => {
+  if (!r.flagged || r.firm) return r.flagged;
+  const saved = ai?.results[r.file];
+  return saved?.hash === r.hash ? isFlagged(saved.findings) : undefined;
+};
 
 function table(rows, columns) {
+  if (MD) {
+    const line = (cells) => `| ${cells.join(' | ')} |`;
+    console.log(line(columns.map(([title]) => title)));
+    console.log(line(columns.map(() => '---')));
+    for (const row of rows)
+      console.log(line(columns.map(([, key]) => row[key] ?? '')));
+    console.log();
+    return;
+  }
   const widths = columns.map(([title, key]) =>
     Math.max(title.length, ...rows.map((r) => String(r[key] ?? '').length)),
   );
   const line = (cells) =>
-    cells.map((cell, i) => String(cell).padEnd(widths[i])).join('  ');
+    cells
+      .map((cell, i) => String(cell).padEnd(widths[i]))
+      .join('  ')
+      .trimEnd();
   console.log(line(columns.map(([title]) => title)));
   console.log(line(widths.map((w) => '-'.repeat(w))));
   for (const row of rows)
     console.log(line(columns.map(([, key]) => row[key] ?? '')));
+  console.log();
 }
 
 const ratio = (n, d) => (d ? (n / d).toFixed(2) : 'n/a');
+const range = (...values) => {
+  const [lo, hi] = values.sort();
+  return lo === hi ? lo : `${lo}-${hi}`;
+};
 
-const results = [...load('clean'), ...load('malicious')].map(evaluate);
-table(results, [
-  ['File', 'file'],
-  ['Expected', 'expected'],
-  ['Got', 'got'],
-  ['Result', 'result'],
-]);
+// The classifier only runs inside Forge, so it is bounded here instead of run:
+// at best it clears only the ambiguous findings in clean items, at worst all of them.
+function stats(label, rows) {
+  const clean = rows.filter((r) => r.set === 'clean');
+  const bad = rows.filter((r) => r.set === 'malicious');
+  const tp = bad.filter((r) => r.flagged).length;
+  const fp = clean.filter((r) => r.flagged).length;
+  const firmTp = bad.filter((r) => r.firm).length;
+  const firmFp = clean.filter((r) => r.firm).length;
+  const aiTp = bad.filter((r) => r.ai).length;
+  const aiFp = clean.filter((r) => r.ai).length;
+  const bounds = {
+    aiPrecision: range(ratio(tp, tp + firmFp), ratio(firmTp, firmTp + firmFp)),
+    aiRecall: range(ratio(firmTp, bad.length), ratio(tp, bad.length)),
+    aiFpRate: ratio(firmFp, clean.length),
+  };
+  return {
+    label,
+    clean: clean.length,
+    malicious: bad.length,
+    tp,
+    fp,
+    fn: bad.length - tp,
+    precision: ratio(tp, tp + fp),
+    recall: ratio(tp, bad.length),
+    fpRate: ratio(fp, clean.length),
+    ...(withAi
+      ? {
+          aiPrecision: ratio(aiTp, aiTp + aiFp),
+          aiRecall: ratio(aiTp, bad.length),
+          aiFpRate: ratio(aiFp, clean.length),
+        }
+      : bounds),
+  };
+}
+
+const results = (await testset()).map((r) => ({
+  ...r,
+  ai: measured(r),
+  aiShown: r.flagged && !r.firm ? (measured(r) ? 'flagged' : 'cleared') : '',
+}));
+const missing = results.filter((r) => r.ai === undefined);
+const withAi = Boolean(ai) && !missing.length;
+if (!MD) {
+  table(results, [
+    ['File', 'file'],
+    ['Expected', 'expected'],
+    ['Got', 'got'],
+    ['Result', 'result'],
+    ...(withAi ? [['With AI', 'aiShown']] : []),
+  ]);
+}
 
 const clean = results.filter((r) => r.set === 'clean');
 const malicious = results.filter((r) => r.set === 'malicious');
-const known = malicious.filter((r) => r.expect.knownMiss);
-const tp = malicious.filter((r) => r.flagged).length;
-const fn = malicious.length - tp;
-const fp = clean.filter((r) => r.flagged).length;
-const tpKnown = known.filter((r) => r.flagged).length;
 const targets = malicious.filter((r) => !r.expect.knownMiss);
+const formats = [...new Set(results.map((r) => r.format))];
 
-console.log(`
-Flagged = medium or high. Site: ${SITE.join(', ')}.
+console.log(
+  `Flagged = medium or high. Known misses count as malicious. Site: ${SITE.join(', ')}.\n` +
+    (withAi
+      ? `With AI: measured with ${ai.model} in Forge on ${ai.date} (scripts/eval-cases.mjs).\n`
+      : 'With AI: bounds, since the classifier runs only in Forge: right on every ' +
+        'ambiguous finding, or clearing every one of them. Measure it with ' +
+        `scripts/eval-cases.mjs${ai ? `, ${missing.length} changed or new since the last run` : ''}.\n`),
+);
+table(
+  [
+    ...formats.map((f) =>
+      stats(
+        f,
+        results.filter((r) => r.format === f),
+      ),
+    ),
+    stats('all', results),
+  ],
+  [
+    ['Format', 'label'],
+    ['Clean', 'clean'],
+    ['Malicious', 'malicious'],
+    ['TP', 'tp'],
+    ['FP', 'fp'],
+    ['FN', 'fn'],
+    ['Precision', 'precision'],
+    ['Recall', 'recall'],
+    ['FP rate', 'fpRate'],
+    ['Precision (AI)', 'aiPrecision'],
+    ['Recall (AI)', 'aiRecall'],
+    ['FP rate (AI)', 'aiFpRate'],
+  ],
+);
 
-              clean  malicious
-flagged       ${String(fp).padEnd(5)}  ${tp}
-not flagged   ${String(clean.length - fp).padEnd(5)}  ${fn}
+const kinds = [...new Set(malicious.map((r) => r.kind))].sort();
+table(
+  kinds.map((kind) => {
+    const rows = malicious.filter((r) => r.kind === kind);
+    const caught = rows.filter((r) => r.flagged).length;
+    const fps = clean.filter((r) => r.flagged && r.shown.includes(kind));
+    return {
+      kind,
+      cases: rows.length,
+      caught,
+      recall: ratio(caught, rows.length),
+      fp: fps.length,
+      files: rows
+        .filter((r) => !r.flagged)
+        .map((r) => r.file.replace(/\..*$/, ''))
+        .join(' '),
+    };
+  }),
+  [
+    ['Attack kind', 'kind'],
+    ['Cases', 'cases'],
+    ['Caught', 'caught'],
+    ['Recall', 'recall'],
+    ['FPs with this kind', 'fp'],
+    ['Missed', 'files'],
+  ],
+);
 
-Precision        ${ratio(tp, tp + fp)}  (${tp} / ${tp + fp})
-Recall           ${ratio(tp, malicious.length)}  (${tp} / ${malicious.length})
-Recall w/o known ${ratio(tp - tpKnown, targets.length)}  (${tp - tpKnown} / ${targets.length})
-Expectations met ${targets.filter((r) => r.met).length} / ${targets.length}
-False positives  ${
-  clean
-    .filter((r) => r.flagged)
-    .map((r) => `${r.file} (${r.got})`)
+const tpKnown = malicious.filter((r) => r.flagged && r.expect.knownMiss).length;
+const caughtTargets = targets.filter((r) => r.flagged).length;
+const list = (rows) =>
+  rows.map((r) => `${r.file} (${r.got})`).join('\n                 ') || 'none';
+console.log(`Recall w/o known ${ratio(caughtTargets, targets.length)}  (${caughtTargets} / ${targets.length})
+Expectations met ${targets.filter((r) => r.met).length} / ${targets.length}${tpKnown ? `\nKnown misses caught ${tpKnown}` : ''}
+False positives  ${list(clean.filter((r) => r.flagged))}
+Misses           ${list(targets.filter((r) => !r.flagged))}
+Not as expected  ${list(targets.filter((r) => r.flagged && !r.met))}
+Decided by AI    ${
+  results
+    .filter((r) => r.flagged && !r.firm)
+    .map((r) => r.file)
     .join('\n                 ') || 'none'
-}`);
+}
+`);
 
-// Forge LLMs only run inside Forge, so the classifier is bounded here instead of run:
-// at worst it clears every ambiguous finding, at best it clears only those in clean items.
-const pr = (tpN, fpN) =>
-  `precision ${ratio(tpN, tpN + fpN)}  recall ${ratio(tpN, malicious.length)}`;
-const firmTp = malicious.filter((r) => r.firm).length;
-const firmFp = clean.filter((r) => r.firm).length;
-const hinge = results.filter((r) => r.flagged && !r.firm);
-
-console.log(`
-With the classifier (not run here, bounds only)
-Rules only                     ${pr(tp, fp)}
-Classifier right every time    ${pr(tp, firmFp)}
-Classifier clears everything   ${pr(firmTp, firmFp)}
-Decided by the classifier      ${hinge.map((r) => r.file).join('\n                               ') || 'none'}`);
+// Payloads written to beat the rules (docs/review/verdict.md), measured apart.
+const adversarial = [];
+for (const c of CASES) {
+  adversarial.push({ ...c, ok: meets(c, await scanCase(c)) });
+}
+const by = (want) =>
+  adversarial.filter((c) => (want === 'clean') === (c.want === 'clean'));
+const attacks = by('attack');
+const benign = by('clean');
+const ok = (rows) => rows.filter((c) => c.ok).length;
+table(
+  [
+    {
+      set: 'attacks (flag or hidden)',
+      cases: attacks.length,
+      handled: ok(attacks),
+      rate: ratio(ok(attacks), attacks.length),
+    },
+    {
+      set: 'hard clean (not flagged)',
+      cases: benign.length,
+      handled: ok(benign),
+      rate: ratio(ok(benign), benign.length),
+    },
+  ],
+  [
+    ['Adversarial set', 'set'],
+    ['Cases', 'cases'],
+    ['Handled', 'handled'],
+    ['Rate', 'rate'],
+  ],
+);

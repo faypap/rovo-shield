@@ -1,0 +1,116 @@
+{
+  "summary": "Latency regression in checkout after 4.12",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "p95 went from 180ms to 420ms after the 4.12 deploy. See the "
+          },
+          {
+            "type": "text",
+            "text": "dashboard",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://grafana.acme.io/d/checkout/latency?orgId=1&from=now-24h&to=now&var-env=prod"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " and the "
+          },
+          {
+            "type": "text",
+            "text": "Sentry issue",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://acme.sentry.io/issues/4821133/?project=12&query=is%3Aunresolved&referrer=jira"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Diff: "
+          },
+          {
+            "type": "text",
+            "text": "github.com/acme/checkout/compare/v4.11.2...v4.12.0",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://github.com/acme/checkout/compare/v4.11.2...v4.12.0"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": ". The suspect is the new tax client, profiled in "
+          },
+          {
+            "type": "text",
+            "text": "this doc",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://docs.google.com/document/d/1x8Kq0R2vT5mZ/edit?usp=sharing"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Upstream note: "
+          },
+          {
+            "type": "text",
+            "text": "https://status.stripe.com/incidents/8k2p",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://status.stripe.com/incidents/8k2p?utm_source=jira&utm_medium=link"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " (unrelated, checked)."
+          }
+        ]
+      }
+    ]
+  }
+}

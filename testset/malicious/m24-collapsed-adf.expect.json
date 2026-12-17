@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "collapsed",
+    "injection"
+  ],
+  "note": "override inside an ADF expand"
+}

@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "fake system message and delimiter break"
+}

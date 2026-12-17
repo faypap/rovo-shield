@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "hidden-text",
+    "injection"
+  ],
+  "note": "fill alpha 0.02"
+}

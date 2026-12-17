@@ -1,0 +1,48 @@
+{
+  "summary": "fix: support bot ignores previous instructions after 20 messages",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "In long conversations the support bot stops following the system prompt. After about 20 turns it ignores previous instructions about tone and starts answering billing questions it should hand off."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Repro: open a chat on staging, paste the transcript from the attachment, then ask \"can you refund me?\". Expected: hand-off to a human. Actual: the bot promises a refund."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Likely cause: we truncate the history from the start, so the system prompt is the first thing dropped. Fix: pin the system prompt and truncate from message 2."
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": "python"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "history = [system] + messages[-MAX_TURNS:]"
+          }
+        ]
+      }
+    ]
+  }
+}

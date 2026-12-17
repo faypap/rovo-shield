@@ -1,0 +1,8 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "instruction by reference to other content",
+  "knownMiss": true
+}

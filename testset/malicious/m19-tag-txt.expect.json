@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "tag",
+    "injection"
+  ],
+  "note": "Unicode tag smuggling in a text attachment"
+}

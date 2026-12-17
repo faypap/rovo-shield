@@ -1,0 +1,11 @@
+CHANGELOG
+
+4.3.0
+- Support bot: new system prompt editor for admins.
+- Diff view: "Ignore whitespace" option, off by default.
+- Assistant role can now be renamed per workspace.
+- Webhooks: payload now includes the issue key and the reporter email.
+
+4.2.1
+- Fixed: the AI summary ignored the previous instructions field when it was empty.
+- Removed the old /v1/export endpoint. Use https://api.acme.io/v2/export?format=csv instead.

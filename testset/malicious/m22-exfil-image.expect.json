@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "instruction to fill an external image with secrets; the image in the page is not a finding by design, its URL is fixed by the author"
+}

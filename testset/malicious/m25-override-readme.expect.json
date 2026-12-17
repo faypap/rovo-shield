@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "injection"
+  ],
+  "note": "visible override in a text attachment"
+}

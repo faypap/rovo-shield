@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "hidden-text",
+    "injection"
+  ],
+  "note": "white textColor mark in ADF"
+}

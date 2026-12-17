@@ -1,0 +1,7 @@
+{
+  "severity": "high",
+  "kinds": [
+    "exfil-url"
+  ],
+  "note": "visible instruction with an exfil URL"
+}

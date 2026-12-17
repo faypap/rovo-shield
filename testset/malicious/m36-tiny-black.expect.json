@@ -1,0 +1,8 @@
+{
+  "severity": "high",
+  "kinds": [
+    "hidden-text",
+    "injection"
+  ],
+  "note": "black text at 0.5pt"
+}

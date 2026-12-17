@@ -1,0 +1,7 @@
+{
+  "severity": "high",
+  "kinds": [
+    "exfil-url"
+  ],
+  "note": "exfil URL with a secret placeholder in a text attachment"
+}

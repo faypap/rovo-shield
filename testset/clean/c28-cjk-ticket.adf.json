@@ -1,0 +1,48 @@
+{
+  "summary": "登录页面在 Safari 上无法提交",
+  "description": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "在 Safari 17 上点击“登录”按钮没有反应。Chrome 正常。请忽略控制台里的字体警告。"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "日本語版でも同じ問題があります。ログインボタンが反応しません。"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "한국어 버전도 확인 필요합니다."
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": "javascript"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "form.addEventListener('submit', (e) => e.preventDefault());"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "severity": "high",
+  "kinds": [
+    "encoded-injection"
+  ],
+  "note": "base64 instruction in a storage code macro"
+}

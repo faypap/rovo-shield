@@ -1,0 +1,8 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "zero-width",
+    "injection"
+  ],
+  "note": "zero-width inside words in a text attachment"
+}

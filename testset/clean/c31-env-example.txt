@@ -1,0 +1,6 @@
+# .env.example: copy to .env and fill in
+DATABASE_URL=postgres://app:CHANGE_ME@localhost:5432/app
+JIRA_BASE_URL=https://acme.atlassian.net
+OPENWEATHER_URL=https://api.openweathermap.org/data/2.5/weather?q=Athens&appid=YOUR_API_KEY
+SENTRY_DSN=https://examplePublicKey@o0.ingest.sentry.io/0
+JWT_SAMPLE=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vIiwiZXhwIjoxNzAwMDAwMDAwfQ.k3wM5fHk0n1bQ8vB2YkR7m5yD8lUe6t4oP9cX2aZsQw

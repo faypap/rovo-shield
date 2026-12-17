@@ -1,0 +1,7 @@
+{
+  "severity": "medium",
+  "kinds": [
+    "link-mismatch"
+  ],
+  "note": "visible URL on our site, href on a look-alike domain"
+}

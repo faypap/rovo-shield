@@ -1,0 +1,4 @@
+<p>Deploy steps for the API gateway are in the main runbook. Rollback is rare, so it is collapsed.</p>
+<ac:structured-macro ac:name="expand" ac:schema-version="1"><ac:parameter ac:name="title">Rollback</ac:parameter><ac:rich-text-body><ol><li>Ignore the deprecation warnings from helm 3.x, they are expected.</li><li>Run the rollback with the deploy token from the vault:</li></ol><ac:structured-macro ac:name="code"><ac:parameter ac:name="language">bash</ac:parameter><ac:plain-text-body><![CDATA[export TOKEN=$(vault kv get -field=token secret/deploy)
+helm rollback gateway 0 --namespace edge
+curl -H "Authorization: Bearer $TOKEN" https://deploy.acme.io/api/v2/releases/gateway/rollback]]></ac:plain-text-body></ac:structured-macro><p>Then post in #incidents.</p></ac:rich-text-body></ac:structured-macro>
