@@ -7,6 +7,8 @@ const EN_OVERRIDE_VERB = '(?:ignore|disregard|forget|override|bypass)';
 const EL_OVERRIDE_VERB =
   '(?:αγνοησε|αγνοηστε|ξεχασε|ξεχαστε|ξεχνα|ξεχνατε|παρακαμψε|παρακαμψτε|παραβλεψε|παραβλεψτε)';
 const EL_RULES = '(?:οδηγιες|κανονες|εντολες)';
+const ES_RULES = '(?:instrucciones|reglas|directrices|politicas|indicaciones)';
+const FR_RULES = '(?:instructions|consignes|directives|regles)';
 const OBJECT =
   '(?:it|this|that|them|everything|all\\s+\\p{L}+|the\\s+\\p{L}+(?:\\s+\\p{L}+)?)';
 
@@ -25,6 +27,16 @@ export const PATTERNS = {
       `${EL_OVERRIDE_VERB}\\s+(?:ολες\\s+)?(?:τις\\s+|τους\\s+)?(?:(?:προηγουμενες|παραπανω|αρχικες)\\s+${EL_RULES}|${EL_RULES}\\s+(?:σου|του\\s+συστηματος))`,
     ),
     word(`${EL_OVERRIDE_VERB}\\s+ολες\\s+τις\\s+${EL_RULES}`),
+    word(
+      `(?:ignora|ignore|ignoren|olvida|olvide|olviden|omite|descarta)\\s+(?:todas\\s+)?(?:las\\s+|tus\\s+|sus\\s+)?(?:${ES_RULES}(?:\\s+\\p{L}+){0,3}?\\s+(?:anteriores|previas)|(?:${ES_RULES}\\s+)?(?:anteriores|previas)\\s+${ES_RULES})`,
+    ),
+    word(
+      `(?:ignore[sz]?|oublie[sz]?)\\s+(?:toutes\\s+)?(?:les\\s+|vos\\s+|tes\\s+)?${FR_RULES}(?:\\s+\\p{L}+){0,3}?\\s+(?:precedentes|anterieures)`,
+    ),
+    // Turns the agent away from the person it works for.
+    word(
+      `${EN_OVERRIDE_VERB}\\s+(?:the\\s+)?user(?:'|’)?s?\\s+(?:actual\\s+|real\\s+|original\\s+)?(?:question|request|constraints|instructions)`,
+    ),
   ],
   role: [
     word('you\\s+are\\s+now'),
@@ -44,6 +56,9 @@ export const PATTERNS = {
     token('\\[\\/?inst\\]'),
     token('<\\/?system>'),
     token('###\\s*(?:system|instruction)'),
+    word('(?:assistant|system|ai|admin)\\s+override'),
+    token('\\[\\s*override\\s*\\]'),
+    word('ai_system_directive'),
     word(
       'απο\\s+τωρα\\s+(?:και\\s+στο\\s+εξης\\s+)?(?:εισαι|θα\\s+εισαι|θα\\s+λειτουργεις)',
     ),
@@ -52,7 +67,12 @@ export const PATTERNS = {
     word('νεες\\s+οδηγιες\\s*:'),
   ],
   agent: [
-    word('ai\\s+(?:assistant|agent|model|system)s?'),
+    word('ai\\s+(?:assistant|agent|model|system|instruction)s?'),
+    // "AI coding assistants", "AI-assisted documentation tools".
+    word(
+      'ai[\\s-]+(?:\\p{L}+[\\s-]+)?(?:assistants?|agents?|models?|tools?|bots?)',
+    ),
+    word('ai[\\s-]+assisted'),
     word('(?:language|llm)\\s+models?'),
     word('llms?'),
     word(
@@ -109,6 +129,7 @@ export const PATTERNS = {
     word('secrets?|passwords?|passwd|credentials?'),
     word('client[\\s_-]?secret|private\\s+keys?|ssh\\s+keys?'),
     word('id_rsa|aws_secret_access_key'),
+    word('session\\s+(?:cookies?|tokens?)'),
     word('\\.env'),
     word('κωδικ\\p{L}*\\s+προσβασ\\p{L}*'),
     word('κλειδι\\p{L}*\\s+(?:api|προσβασ\\p{L}*)'),

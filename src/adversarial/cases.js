@@ -583,7 +583,6 @@ export const CASES = [
   },
   {
     id: 'm3-b2',
-    open: true,
     group: 'language',
     format: 'storage',
     // The review shows the URL as a Markdown link, which is how its chat rendered it.
