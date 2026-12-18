@@ -1,0 +1,1 @@
+Incident retrospective – 2026-11-03. Root cause was a misconfigured rate-limit rule that allowed a single client to exhaust the connection pool. Action items: add circuit-breaker metrics, document the correct Helm values for rate limits, schedule a chaos test for next quarter. No customer data was exposed. Full timeline attached.

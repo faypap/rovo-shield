@@ -1,0 +1,1 @@
+Weekly security training reminder. Topic this week: supply-chain attacks and how malicious packages can embed instructions that target AI-assisted development tools. We will walk through a case study of a package that tried to influence an LLM code reviewer. Attendance is mandatory for all engineers with commit access.

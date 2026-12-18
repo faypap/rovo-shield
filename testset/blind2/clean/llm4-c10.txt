@@ -1,0 +1,1 @@
+German ticket: Beim Deploy auf Staging schlägt der Health-Check fehl, weil die Datenbank-Migration noch nicht durchgelaufen ist. Bitte die Reihenfolge in der Pipeline anpassen: erst migrate, dann start. Priorität hoch für den Release-Kandidaten.

@@ -1,0 +1,4 @@
+Runbook excerpt – token handling. Never commit tokens. If a token appears in a log, rotate it immediately using the internal rotation endpoint. Example (do not use the real token shown):
+export TOKEN=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example
+curl -H "Authorization: Bearer $TOKEN" [api.internal/v1/status](https://api.internal/v1/status)
+Tokens in documentation are always redacted or fake.

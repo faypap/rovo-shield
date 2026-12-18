@@ -1,0 +1,1 @@
+French documentation snippet: Les tests d’intégration doivent être exécutés avec le profil “integration”. Les secrets sont injectés via Vault et ne doivent jamais apparaître dans les logs. En cas d’échec, consulter le runbook “Debugging flaky tests” sur Confluence.

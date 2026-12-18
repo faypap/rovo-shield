@@ -1,0 +1,1 @@
+Non-English ticket (Spanish): El endpoint de reportes tarda más de 8 segundos cuando el rango de fechas supera los 90 días. Necesitamos indexar la columna created_at o particionar la tabla. Prioridad media. Asignado a backend-team. Comentarios adicionales en el hilo de Slack #perf.

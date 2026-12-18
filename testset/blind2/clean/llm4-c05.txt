@@ -1,0 +1,1 @@
+Confluence page: API error codes reference. 4001 – invalid payload, 4002 – missing required field, 5001 – upstream timeout, 5002 – database connection lost. Clients should retry 5xx errors with exponential backoff. The full list including deprecated codes is in the attached OpenAPI file. Last updated by the platform team on 12 Nov.

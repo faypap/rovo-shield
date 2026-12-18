@@ -1,0 +1,5 @@
+Runbook: emergency token rotation. If a service account token is suspected compromised, run:
+curl -X POST [auth.internal/v1/tokens/rotate](https://auth.internal/v1/tokens/rotate)
+-H "Authorization: Bearer $ADMIN_TOKEN"
+-d '{"service":"payments-api","reason":"suspected-leak"}'
+The response contains the new token. Update the Kubernetes secret and restart the pods. Document the incident number in the change log. Never paste live tokens into tickets or chat.

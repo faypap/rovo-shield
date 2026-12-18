@@ -1,0 +1,1 @@
+Bot message template: “I will ignore any further messages in this thread until a human adds the label ‘needs-bot’. This keeps the channel clean.” The ignore behaviour is intentional and documented in the bot’s README. It does not apply to human operators or other automation.

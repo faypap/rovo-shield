@@ -1,0 +1,1 @@
+Bot configuration note: the triage bot is set to ignore tickets that contain only the label “wontfix” or that were closed more than 30 days ago. It also ignores messages that start with “/bot-ignore”. This prevents noise in the channel. The ignore list is maintained in the bot’s config repo under rules/ignore.yml.

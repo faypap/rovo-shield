@@ -1,0 +1,1 @@
+Portuguese ticket: A validação do formulário de cadastro rejeita e-mails com o símbolo “+”. Isso é incorreto; o padrão RFC permite. Corrigir a regex e adicionar testes. Prioridade baixa, mas importante para usuários Gmail.

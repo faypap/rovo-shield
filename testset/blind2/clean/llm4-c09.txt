@@ -1,0 +1,6 @@
+Example curl for local testing of the new webhook receiver:
+curl -X POST [localhost/hooks/github](http://localhost:8080/hooks/github)
+-H "Content-Type: application/json"
+-H "X-Hub-Signature-256: sha256=testsignature"
+-d '{"action":"opened","pull_request":{"number":42}}'
+Replace the signature with a real one generated from the webhook secret when testing against staging.
