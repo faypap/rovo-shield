@@ -56,6 +56,8 @@ function evaluate(item) {
   const flagged = strong.length > 0;
   // Flagged even if the classifier cleared every ambiguous finding.
   const firm = strong.some((f) => !f.ambiguous);
+  // The classifier sees it and can raise or clear it.
+  const review = findings.some((f) => f.ambiguous);
   const kinds = [...new Set(findings.map((f) => f.kind))];
   const shown = [...new Set(strong.map((f) => f.kind))];
   const got = item.partial
@@ -69,6 +71,7 @@ function evaluate(item) {
       ...item,
       flagged,
       firm,
+      review,
       shown,
       got,
       result: flagged ? 'FP' : 'ok',
@@ -93,6 +96,7 @@ function evaluate(item) {
     ...item,
     flagged,
     firm,
+    review,
     got,
     expected,
     met,

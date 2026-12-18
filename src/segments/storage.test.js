@@ -386,6 +386,7 @@ describe('hidden text', () => {
         categories: ['action'],
         matches: [{ category: 'action', text: 'npm install' }],
         severity: 'low',
+        ambiguous: true,
       },
     ]);
   });

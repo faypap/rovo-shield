@@ -15,6 +15,14 @@ export const unsure = (reason) => ({
   rejected: reason,
 });
 
+// Models straighten quotes and fold spaces when they copy a passage; it is still a quote.
+const loose = (text) =>
+  text
+    .normalize('NFKC')
+    .replace(/[\u2018\u2019\u201a\u201b]/g, "'")
+    .replace(/[\u201c\u201d\u201e\u201f]/g, '"')
+    .replace(/\s+/g, ' ');
+
 function problem(out, input) {
   if (!out || typeof out !== 'object' || Array.isArray(out)) return 'shape';
   if (Object.keys(out).sort().join() !== KEYS.join()) return 'keys';
@@ -30,7 +38,7 @@ function problem(out, input) {
   if (typeof excerpt !== 'string' || excerpt.length > MAX_EXCERPT) {
     return 'excerpt';
   }
-  if (!input.includes(excerpt)) return 'excerpt not in input';
+  if (!loose(input).includes(loose(excerpt))) return 'excerpt not in input';
   if (out.verdict === 'malicious' && !excerpt.trim()) return 'empty excerpt';
   return null;
 }

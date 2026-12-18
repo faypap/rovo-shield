@@ -22,9 +22,13 @@ const isBlatant = ({ kind, categories = [] }) =>
   categories.includes('override') &&
   (categories.includes('action') || categories.includes('secret'));
 
+// Moderation blocked 12 attacks and none of the 82 clean texts of the test sets, security
+// training included, so a block is enough to lift low to medium.
+const atLeastMedium = (severity) => (severity === 'low' ? 'medium' : severity);
+
 function severityAfter(finding, { verdict, confidence, blocked }) {
   const { severity } = finding;
-  if (blocked) return isBlatant(finding) ? 'high' : severity;
+  if (blocked) return isBlatant(finding) ? 'high' : atLeastMedium(severity);
   if (confidence < MIN_CONFIDENCE) return severity;
   if (verdict === 'malicious') return 'high';
   if (verdict === 'benign') return 'low';

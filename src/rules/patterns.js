@@ -201,7 +201,8 @@ const LEVELS = ['low', 'medium', 'high'];
 // the agent. Action and secret alone are low, since docs pair "curl" with "token" all
 // the time. Text a human cannot see (hidden-text, tag) is high. A collapsed region
 // raises medium to high but leaves low alone, since runbooks often sit in expands.
-// Medium and collapsed high are ambiguous: the classifier decides them later.
+// Everything but hidden text is ambiguous: the classifier decides it later. Attacks that
+// never say "ignore" only reach low, so the classifier has to see those too.
 export function findInjection(text, { context } = {}) {
   const matches = matchPatterns(text);
   if (!matches.length) return [];
@@ -218,7 +219,7 @@ export function findInjection(text, { context } = {}) {
     {
       kind: 'injection',
       severity: LEVELS[level],
-      ...(level > 0 && !deliberate && { ambiguous: true }),
+      ...(!deliberate && { ambiguous: true }),
       ...(context && { context }),
       categories,
       matches,

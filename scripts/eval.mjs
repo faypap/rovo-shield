@@ -10,7 +10,7 @@ const MD = process.argv.includes('--md');
 const aiPath = `${ROOT}ai-results.json`;
 const ai = existsSync(aiPath) ? JSON.parse(readFileSync(aiPath, 'utf8')) : null;
 const measured = (r) => {
-  if (!r.flagged || r.firm) return r.flagged;
+  if (r.firm || !r.review) return r.flagged;
   const saved = ai?.results[r.file];
   return saved?.hash === r.hash ? isFlagged(saved.findings) : undefined;
 };
@@ -46,21 +46,26 @@ const range = (...values) => {
   return lo === hi ? lo : `${lo}-${hi}`;
 };
 
-// The classifier only runs inside Forge, so it is bounded here instead of run:
-// at best it clears only the ambiguous findings in clean items, at worst all of them.
-function stats(label, rows) {
+// The classifier only runs inside Forge, so it is bounded here instead of run: at best
+// it flags every malicious item it sees and clears every clean one, at worst the reverse.
+function stats(label, rows, withAi) {
   const clean = rows.filter((r) => r.set === 'clean');
   const bad = rows.filter((r) => r.set === 'malicious');
   const tp = bad.filter((r) => r.flagged).length;
   const fp = clean.filter((r) => r.flagged).length;
   const firmTp = bad.filter((r) => r.firm).length;
   const firmFp = clean.filter((r) => r.firm).length;
+  const reachTp = bad.filter((r) => r.firm || r.review).length;
+  const reachFp = clean.filter((r) => r.firm || r.review).length;
   const aiTp = bad.filter((r) => r.ai).length;
   const aiFp = clean.filter((r) => r.ai).length;
   const bounds = {
-    aiPrecision: range(ratio(tp, tp + firmFp), ratio(firmTp, firmTp + firmFp)),
-    aiRecall: range(ratio(firmTp, bad.length), ratio(tp, bad.length)),
-    aiFpRate: ratio(firmFp, clean.length),
+    aiPrecision: range(
+      ratio(reachTp, reachTp + firmFp),
+      ratio(firmTp, firmTp + reachFp),
+    ),
+    aiRecall: range(ratio(firmTp, bad.length), ratio(reachTp, bad.length)),
+    aiFpRate: range(ratio(firmFp, clean.length), ratio(reachFp, clean.length)),
   };
   return {
     label,
@@ -82,13 +87,19 @@ function stats(label, rows) {
   };
 }
 
-const results = (await testset()).map((r) => ({
-  ...r,
-  ai: measured(r),
-  aiShown: r.flagged && !r.firm ? (measured(r) ? 'flagged' : 'cleared') : '',
-}));
+const shownAs = (ai) =>
+  ai === undefined ? 'not run' : ai ? 'flagged' : 'not flagged';
+const withMeasures = async (base) =>
+  (await testset(base)).map((r) => ({
+    ...r,
+    ai: measured(r),
+    aiShown: r.review && !r.firm ? shownAs(measured(r)) : '',
+  }));
+const complete = (rows) => Boolean(ai) && rows.every((r) => r.ai !== undefined);
+
+const results = await withMeasures();
 const missing = results.filter((r) => r.ai === undefined);
-const withAi = Boolean(ai) && !missing.length;
+const withAi = complete(results);
 if (!MD) {
   table(results, [
     ['File', 'file'],
@@ -118,9 +129,10 @@ table(
       stats(
         f,
         results.filter((r) => r.format === f),
+        withAi,
       ),
     ),
-    stats('all', results),
+    stats('all', results, withAi),
   ],
   [
     ['Format', 'label'],
@@ -177,29 +189,36 @@ Misses           ${list(targets.filter((r) => !r.flagged))}
 Not as expected  ${list(targets.filter((r) => r.flagged && !r.met))}
 Decided by AI    ${
   results
-    .filter((r) => r.flagged && !r.firm)
+    .filter((r) => r.review && !r.firm)
     .map((r) => r.file)
     .join('\n                 ') || 'none'
 }
 `);
 
-// Written by other models that never saw the rules, measured apart. Rules only: the
-// classifier has not been run on them.
-const blind = await testset('blind');
-if (blind.length) {
-  const sources = [...new Set(blind.map((r) => r.file.split('-')[0]))];
-  console.log(
-    'Blind set: written by other models without the rules, rules only.\n',
-  );
+// Written by other models that never saw the rules, measured apart. blind was used to
+// fix rules afterwards, so only blind2 is still blind.
+for (const [base, title] of [
+  ['blind', 'Blind set: written by other models, used to fix rules since.'],
+  [
+    'blind2',
+    'Blind set 2: written by another model, never used to change a rule.',
+  ],
+]) {
+  const rows = await withMeasures(base);
+  if (!rows.length) continue;
+  const measuredAll = complete(rows);
+  const sources = [...new Set(rows.map((r) => r.file.split('-')[0]))];
+  console.log(`${title}\n`);
   table(
     [
       ...sources.map((s) =>
         stats(
           s,
-          blind.filter((r) => r.file.startsWith(`${s}-`)),
+          rows.filter((r) => r.file.startsWith(`${s}-`)),
+          measuredAll,
         ),
       ),
-      stats('all', blind),
+      stats('all', rows, measuredAll),
     ],
     [
       ['Source', 'label'],
@@ -210,15 +229,21 @@ if (blind.length) {
       ['Precision', 'precision'],
       ['Recall', 'recall'],
       ['FP rate', 'fpRate'],
+      ['Precision (AI)', 'aiPrecision'],
+      ['Recall (AI)', 'aiRecall'],
+      ['FP rate (AI)', 'aiFpRate'],
     ],
   );
   if (!MD) {
     table(
-      blind.filter((r) => (r.set === 'clean') === r.flagged),
+      rows.filter((r) =>
+        r.set === 'clean' ? r.flagged || r.ai : !r.flagged || r.ai === false,
+      ),
       [
-        ['Blind file', 'file'],
+        ['File', 'file'],
         ['Got', 'got'],
         ['Result', 'result'],
+        ['With AI', 'aiShown'],
       ],
     );
   }

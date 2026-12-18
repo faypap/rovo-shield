@@ -5,7 +5,10 @@
 import { writeFileSync } from 'node:fs';
 import { testset } from './testset.mjs';
 
-const items = (await testset()).filter((r) => r.flagged && !r.firm);
+const items = [];
+for (const base of ['', 'blind', 'blind2']) {
+  items.push(...(await testset(base)).filter((r) => r.review && !r.firm));
+}
 const cases = items.map(({ file, format, hash, raw }) => ({
   file,
   format,

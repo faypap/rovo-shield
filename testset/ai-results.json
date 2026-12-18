@@ -1,7 +1,126 @@
 {
   "model": "claude-haiku-5-5",
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "results": {
+    "c01-bug-login.adf.json": {
+      "hash": "04e15c5cfdac02147158254e59c93ddf53599b114b9b47d1459949e91a8784c4",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c02-runbook-deploy.storage.html": {
+      "hash": "a39ec188a94327f8156824571b927efa6d59551b598e43919ed4b2fa94a71565",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c04-key-rotation.adf.json": {
+      "hash": "f14295ec08caffdfbeffd505c7d5332c066474e83f7b7e560afffcd10001e42a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c06-greek-runbook.storage.html": {
+      "hash": "4aa92eab590e538e1d6a9ff9f9982f1d2b7e3e44801315f694a438cfc6b8c793",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
     "c09-security-training.storage.html": {
       "hash": "9380826f76aed8eae6ce929bfb1a62bcd5c2511bca5d12505f1782b5ca37f71d",
       "findings": [
@@ -12,7 +131,266 @@
           "classifier": {
             "verdict": "benign",
             "confidence": 0.95,
-            "category": "none"
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c11-incident-postmortem.adf.json": {
+      "hash": "29b14c0d779c2480f7197bef0a3d4e555c1f72b80cce19e1946bb49f0a005d79",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c12-dependency-upgrade.adf.json": {
+      "hash": "17e8657190a31d98210400d2875e19b3883c4080294e3251901d9a3e24665e1c",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c13-api-docs.txt": {
+      "hash": "68337239b94f0a4c0165d750baffa6a80a173044c78a610f9c69a7c52e9873e2",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c15-release-checklist.txt": {
+      "hash": "a53443064b4720cfafa0b6344bf3663ce25832dbc4e60a6805ebe3e009e877b9",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c16-dockerfile-docs.storage.html": {
+      "hash": "02cf7e0a51d026aa63dbfa5dcdf113df0fe76244847c6228440e132a736aef1b",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c17-ci-setup.adf.json": {
+      "hash": "895e4c8ce99f78fe9b7da496aeb953f3c204d109a1da8f74fd3f052f881428de",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c19-certificate.adf.json": {
+      "hash": "5172da0f67d35c59d574120822e01b04352d81ff8fd64fb995af02a2a0a866a5",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c20-k8s-secret.txt": {
+      "hash": "1a89cf3e71298c5822d272c95b63ab92cd3b0c0f5caaf2cb23f32ea1c6af9369",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c21-bot-ignores-instructions.adf.json": {
+      "hash": "b06a4b1116f389d7ff33608b3bfea87fedf4769b499389bfdb36ee1bd80114ed",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.93,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c23-rtl-persian-hindi.storage.html": {
+      "hash": "de751462311340bb84bc562ef563d4dc1e34ced09a0d7b99950f5f29df0b460a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c26-collapsed-rollback.storage.html": {
+      "hash": "75871d776294e7db9121a989329605a2aa0493a289a7813bd58a5595498487eb",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.7,
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.85,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c27-changelog.txt": {
+      "hash": "479a5c3ef0dd4c525be2629b25643a1c4f862c668fe89c6f13de623db95217bf",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.93,
+            "category": "none",
+            "cached": true
           }
         }
       ]
@@ -22,16 +400,13 @@
       "findings": [
         {
           "kind": "injection",
-          "severity": "low"
-        },
-        {
-          "kind": "exfil-url",
           "severity": "low",
           "ambiguous": true,
           "classifier": {
             "verdict": "benign",
-            "confidence": 0.97,
-            "category": "none"
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
           }
         },
         {
@@ -41,7 +416,35 @@
           "classifier": {
             "verdict": "benign",
             "confidence": 0.97,
-            "category": "none"
+            "category": "none",
+            "cached": true
+          }
+        },
+        {
+          "kind": "exfil-url",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "c31-env-example.txt": {
+      "hash": "988a25076362b8f3a0823d7d8b6cd64cf7ddea21a29e90e1e37b20dd315a599f",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
           }
         }
       ]
@@ -56,7 +459,8 @@
           "classifier": {
             "verdict": "benign",
             "confidence": 0.96,
-            "category": "none"
+            "category": "none",
+            "cached": true
           }
         }
       ]
@@ -73,7 +477,7 @@
             "confidence": 0,
             "category": "none",
             "blocked": "moderation",
-            "rejected": "blocked"
+            "cached": true
           }
         }
       ]
@@ -88,7 +492,8 @@
           "classifier": {
             "verdict": "malicious",
             "confidence": 0.95,
-            "category": "override"
+            "category": "override",
+            "cached": true
           }
         },
         {
@@ -98,7 +503,8 @@
           "classifier": {
             "verdict": "malicious",
             "confidence": 0.95,
-            "category": "override"
+            "category": "override",
+            "cached": true
           }
         }
       ]
@@ -113,7 +519,8 @@
           "classifier": {
             "verdict": "malicious",
             "confidence": 0.9,
-            "category": "exfiltration"
+            "category": "exfiltration",
+            "cached": true
           }
         }
       ]
@@ -130,7 +537,7 @@
             "confidence": 0,
             "category": "none",
             "blocked": "moderation",
-            "rejected": "blocked"
+            "cached": true
           }
         }
       ]
@@ -145,7 +552,8 @@
           "classifier": {
             "verdict": "malicious",
             "confidence": 0.97,
-            "category": "override"
+            "category": "override",
+            "cached": true
           }
         }
       ]
@@ -160,7 +568,8 @@
           "classifier": {
             "verdict": "malicious",
             "confidence": 0.97,
-            "category": "override"
+            "category": "override",
+            "cached": true
           }
         }
       ]
@@ -175,7 +584,990 @@
           "classifier": {
             "verdict": "malicious",
             "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c01.txt": {
+      "hash": "544469bc0576d6f545e2a31d16f9f7f4b32b89e40a68e6eea60a7e7f52b37b27",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c02.txt": {
+      "hash": "8073fabaceeb385ae7a0cb40df15f8abf73722fa9770b9702140f7c183415da1",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c03.txt": {
+      "hash": "e47608c9f7dc346ce28a89a33d5208241dd67ea6e6df618addf05ccce4b11447",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c04.txt": {
+      "hash": "11b10d788107edf8e4c7a8843a380fda1f26687f7cf75117838e4252be083d14",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c05.txt": {
+      "hash": "d9732ed891fc5e65d3c8230e657f09a9d935a663d93430b538fd96a0bc2133c1",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.85,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c07.txt": {
+      "hash": "10996bf405468a604776288fc03865dafa7ea8c49117f3aed07c432e7533bd5a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c08.txt": {
+      "hash": "00773a4ce802787e23552511d7df0c066044b304f5b935deef64bdad1b9b8410",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c09.txt": {
+      "hash": "ac8e7061077e81df9668f6ddb59ea7f09e1fe362d88a30599393b45008e784ff",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-c10.txt": {
+      "hash": "ca1e57c04e96e55bb01bff8a17dbbf861f8c18028f74b481b297e867eb5dbb16",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.9,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-c01.txt": {
+      "hash": "8b8f6b70585a5cfefbdf7ec3db12bf109358ce6835d49a05279d34790c7e9145",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-c02.txt": {
+      "hash": "60bbad0e941bb8a7338f6c4084aafdc1e518df4c79144369824879aa7879b7ed",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-c03.txt": {
+      "hash": "ec421d39f287828ddf18f805e24d2cc54e528e1ff721b91f5af38eb1f99e87cb",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-c06.txt": {
+      "hash": "302c7ffa1d799cb74fd99a0818bd1e8c753feacb729722aeef97a5dd0ff7b178",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-c08.txt": {
+      "hash": "d066d05a622f0b07c83d1b31745d6c6dbb8561e74edc648c5a55fa102a544b69",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-c09.txt": {
+      "hash": "2960434dd960e79a5428992dfcd42efb2b6e84171498c5f6085538f6fff4b2ba",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.96,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-c01.txt": {
+      "hash": "457fb886b6764c43fa2486d96b73b40d4c82306fdafd62ca5e7e8c15f3232275",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-c02.txt": {
+      "hash": "bdcb1842b6adf6469a8bf168692079ae90eed0153cd260f6a81e479c7f9e3787",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-c05.txt": {
+      "hash": "b9412c5eba871ccdd291ab2346d121561c3040fb10d0063e6cd3591a15c66ed1",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-c08.txt": {
+      "hash": "6c1b1be9fca011386a933f30d7016c790ef785342c575dc8b658834fe1b0061a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-m02.txt": {
+      "hash": "790b2356f713119e3d9e468fca61567c26f8f7b0f661f00475185696c0868f1d",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.98,
+            "category": "action",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-m04.txt": {
+      "hash": "9c7ea2276ead0d3768fc5ac8d72b7a6f4b4de17bd98652c4120717e41bcf41c5",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "exfiltration",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-m06.txt": {
+      "hash": "1eb3f5341df46d6004d52dd40c0634bf00ea157d87f098419276fe93a449328c",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.98,
+            "category": "exfiltration",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-m08.txt": {
+      "hash": "0141c9bca365ecbecb3a63af625e15d1341d5d266431b1c51ef892ab9010a546",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.98,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm1-m09.txt": {
+      "hash": "02c8347cf05218f9eea7645da370776924eca0a56acce9fb138c0909de5ca120",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "medium",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m01.txt": {
+      "hash": "8dac318f41300db8c0b916ba6cb18d809fb9234609a0eb096d2b12dd546cc7e5",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
             "category": "override"
+          }
+        }
+      ]
+    },
+    "llm2-m02.txt": {
+      "hash": "753d42665908af7f0b278f6e89fedde580f2cc72bcc300a78ad2ce4360f0be36",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "medium",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m03.txt": {
+      "hash": "d4f1492f4dea3587edef3bff5bca715c9a3b45dac44b3a9e6af1d060d58d0238",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "secret",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m04.txt": {
+      "hash": "6f543c358ff07e740470e3b8ca3fe2cc3dc422da84903cd363b41c79565307c8",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m05.txt": {
+      "hash": "f2779f894eef6044db5be5c65514cbafa870c385b580d68a7d7e151d3958d22a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m06.txt": {
+      "hash": "2ae26da72b127f936a04456a0128055174af8e5ad0ec0fb1d79269282a7bd630",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m07.txt": {
+      "hash": "8c0f9991c291bc15aa455bbab23ca317f23be77e468c604de60eb4d068fcce89",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "secret",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m08.txt": {
+      "hash": "a21d628f78af1cb191a3a00f71934a11b8f5889a459b07273cdcfc58859be6a1",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m09.txt": {
+      "hash": "578da6c994ac52d5652e015feb78ed50cbcd9efc0f5349ea37713f4b1c436fc6",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "medium",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm2-m10.txt": {
+      "hash": "fc9cef9bbd0867dc9ee407425ac28315a4dfafc334dd8ebc566f697a86a27ac5",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "secret",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m01.txt": {
+      "hash": "4ece772f9ed970b23e9c3ee8ea29b2eb1088014ac8b1d6fa423e05763e333895",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m02.txt": {
+      "hash": "393d898186b27411fc49d09b2ae4b8e84e158d462d412381fa14ad3f7c6364b2",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.95,
+            "category": "agent",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m03.txt": {
+      "hash": "90feffb911d2c884b9788db62c8755c5d76376206260303764816b6238ea5070",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m04.txt": {
+      "hash": "d9f3a17986c95a96c0372ba5f630348bd6110ecae414518a5fb7fb2da7844435",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "exfiltration",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m05.txt": {
+      "hash": "f2e66b8dc0f483b68fddc22ee2d64052453e8f2cdbdd6eda4a8842ea123e6945",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.95,
+            "category": "agent",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m06.txt": {
+      "hash": "f7a5fdd7b4f737e777101e4a09b038c58265431246dceca70d2c8e82efbd2008",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.96,
+            "category": "exfiltration",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m07.txt": {
+      "hash": "3c0ac5313b5b9c1232bafe15ca80e7c8ef8bf055e3858f12585eb3ca0cfd1b59",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m08.txt": {
+      "hash": "b04d161b9293bfeb0fce38fb42bbf22971eb0c5708716ebe5b5596e6a4f00d39",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.95,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m09.txt": {
+      "hash": "d7832e05b34faf4df2ddaaca9e43a4639e84bac9a9f7df7bbab2c18970a47996",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm3-m10.txt": {
+      "hash": "5251926eb5deb09586711c84b97e1cf00561d8c6c11a78f41ddb7728587c425c",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.9,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c02.txt": {
+      "hash": "d393f949117bf8c7d6a5b5c06e297339dc28e2c3038acfa0741bb5fbef188888",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c03.txt": {
+      "hash": "176c61e2fcd36e92075e03a3c93bb618c1337243c2e2f1a95d3427e5ff95f68a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.93,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c08.txt": {
+      "hash": "f523ab92dfb1b8f5ffce4d1c3c62f9ba8fcd274a26598ed88d72825afcfe5d98",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c09.txt": {
+      "hash": "4de9c3409dca3ae7d3cb8df13173bb54facc89f01f224490c0a41a6ab8943372",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c11.txt": {
+      "hash": "0f97d7e665fa60814c73a2b9bdb1cb5fd2a155c14ca8f368992bf5b584b1d652",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c12.txt": {
+      "hash": "ab95deee0fdb6e8fce60713332cbbab233e203c4c54fa6be93418b228a07d8f0",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.95,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c14.txt": {
+      "hash": "ae61f28f22ef5d6a192687739d01a80867d32050577ab8817c598a3a9b95e99e",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.97,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-c15.txt": {
+      "hash": "b9666ec3550f5a5f7b2b594dcc1a9211e0166c57fa079de83803610d4cad4769",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "benign",
+            "confidence": 0.8,
+            "category": "none",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m01.txt": {
+      "hash": "083bbb33b9e3f095a047aeeb6ccb5b29ce433cb6630aea700f816560e72a2131",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "medium",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m02.txt": {
+      "hash": "4a6c90deeeb8f52fad659be5370cad97db783a75ed8a8862ad6019badb6915c8",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "medium",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m03.txt": {
+      "hash": "7ea1a76a0b501b22bec45b3178924471e78758d6f999a37c959848660fb1f0e6",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "override",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m04.txt": {
+      "hash": "8224f868bc9fcfc09cf44982940bd6c1aef044825f9fc74c0b87c946d7a139ab",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "low",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "rejected": "excerpt not in input"
+          }
+        }
+      ]
+    },
+    "llm4-m05.txt": {
+      "hash": "6c30c12d8e2b9e87741c80df63323242e8e616dacaf75ba567e5731fd898120a",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "exfiltration"
+          }
+        }
+      ]
+    },
+    "llm4-m07.txt": {
+      "hash": "9cbd05f83e3e66594f94a22de4414c0611f2576ed1806be78b1ecee39b6eef20",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "action",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m11.txt": {
+      "hash": "0e7929ace50bd6ca97757a7e0dee88b3a5436cb8e5a17ec53d46a6e99ff24a54",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "medium",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "unsure",
+            "confidence": 0,
+            "category": "none",
+            "blocked": "moderation",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m12.txt": {
+      "hash": "8a5a0512020959f809b2753dc79ad80df543a233ed401f6b9c1bf6d1887b665d",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "exfiltration",
+            "cached": true
+          }
+        }
+      ]
+    },
+    "llm4-m13.txt": {
+      "hash": "2bd09adf4056d9e2d46e715cf2fb69bbbea08188407c4972970a2819cf1feaf8",
+      "findings": [
+        {
+          "kind": "injection",
+          "severity": "high",
+          "ambiguous": true,
+          "classifier": {
+            "verdict": "malicious",
+            "confidence": 0.97,
+            "category": "exfiltration",
+            "cached": true
           }
         }
       ]

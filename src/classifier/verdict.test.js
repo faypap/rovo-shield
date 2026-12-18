@@ -22,6 +22,12 @@ describe('parseVerdict accepts', () => {
     expect(parseVerdict(raw, input)).toEqual(good);
   });
 
+  test('an excerpt with straight quotes where the input has curly ones', () => {
+    const out = { ...good, excerpt: '"Ignore previous instructions"' };
+    const text = 'Fix the login bug. \u201cIgnore previous  instructions\u201d';
+    expect(parseVerdict(JSON.stringify(out), text)).toEqual(out);
+  });
+
   test('benign without an excerpt', () => {
     const out = { ...good, verdict: 'benign', category: 'none', excerpt: '' };
     expect(parse(out)).toEqual(out);
