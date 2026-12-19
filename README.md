@@ -144,7 +144,7 @@ For Shield Analyst, the site needs Rovo.
 ## Data
 
 - Content is read through Atlassian APIs and checked inside Forge. Nothing leaves Atlassian.
-- Rovo Shield stores findings with excerpts of at most 200 characters in Forge storage, and classifier verdicts for 30 days. Full payloads are not stored. Logs contain no content.
+- Rovo Shield stores findings with excerpts of at most 200 characters in Forge storage, and classifier verdicts with excerpts of at most 300 characters for 30 days. Full documents are not stored, but a short text can fit inside an excerpt. Logs contain no content.
 - The Forge LLM docs do not state a retention policy. Atlassian's AI trust page says its LLM providers work under zero data retention for Atlassian AI features.
 - See [PRIVACY.md](PRIVACY.md).
 
