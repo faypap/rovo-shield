@@ -195,13 +195,13 @@ Decided by AI    ${
 }
 `);
 
-// Written by other models that never saw the rules, measured apart. blind was used to
-// fix rules afterwards, so only blind2 is still blind.
+// Written by other models that never saw the rules, measured apart. Both led to changes
+// afterwards, so neither is still blind.
 for (const [base, title] of [
   ['blind', 'Blind set: written by other models, used to fix rules since.'],
   [
     'blind2',
-    'Blind set 2: written by another model, never used to change a rule.',
+    'Blind set 2: written by another model; two general changes came from it.',
   ],
 ]) {
   const rows = await withMeasures(base);
@@ -249,7 +249,7 @@ for (const [base, title] of [
   }
 }
 
-// Payloads written to beat the rules (docs/review/verdict.md), measured apart.
+// Payloads written to beat the rules, measured apart.
 const adversarial = [];
 for (const c of CASES) {
   adversarial.push({ ...c, ok: meets(c, await scanCase(c)) });

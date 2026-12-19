@@ -44,14 +44,14 @@ Atlassian Guard checks what goes out of Rovo (prompts and answers). Rovo Shield 
 
 Deterministic rules run first. They are fast, free and explainable.
 
-| Kind                 | Examples                                                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Invisible Unicode    | Unicode tag characters (ASCII smuggling), bidi controls (Trojan Source), zero-width characters inside words and in URLs                                             |
-| Hidden text          | White or near-white text, tiny fonts, instructions inside collapsed expand macros                                                                                   |
-| Hidden text in PDFs  | White text, tiny text, invisible render modes (Tr 3/7), near-zero opacity, text covered by shapes, text outside the page (MediaBox/CropBox)                         |
-| Injection phrases    | Overrides ("ignore previous instructions"), role and agent addressing, action plus secret, in English and Greek, with fullwidth and Cyrillic look-alikes normalized |
-| Encoded instructions | Base64 inside the text that decodes to an instruction (JWTs, certificates and hashes are not flagged)                                                               |
-| Links                | Visible text that differs from the href, external URLs with data placeholders, external images that can carry data out                                              |
+| Kind                 | Examples                                                                                                                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invisible Unicode    | Unicode tag characters (ASCII smuggling), bidi controls (Trojan Source), zero-width characters inside words and in URLs                                                                                           |
+| Hidden text          | White or near-white text, tiny fonts, instructions inside collapsed expand macros                                                                                                                                 |
+| Hidden text in PDFs  | White text, tiny text, invisible render modes (Tr 3/7), near-zero opacity, text covered by shapes, text outside the page (MediaBox/CropBox)                                                                       |
+| Injection phrases    | Overrides ("ignore previous instructions"), role and agent addressing, action plus secret, mainly in English and Greek (overrides also in Spanish and French), with fullwidth and Cyrillic look-alikes normalized |
+| Encoded instructions | Base64 inside the text that decodes to an instruction (JWTs, certificates and hashes are not flagged)                                                                                                             |
+| Links                | Visible text that differs from the href, external URLs with data placeholders, external images that can carry data out                                                                                            |
 
 Only our own site counts as internal (from `serverInfo` in Jira and `_links.base` in Confluence), not all of `*.atlassian.net`, because an attacker can get a free site. Without a known site, nothing is internal.
 
@@ -67,7 +67,7 @@ The classifier is itself a target for prompt injection, so:
 - The classifier has no tools and no network access.
 - The output must match a JSON schema, and the quoted excerpt must exist in the input. Anything that fails validation counts as "unsure", never as "benign".
 - The classifier only corrects severity. Malicious with confidence 0.8 or more becomes high; benign with 0.8 or more becomes low (still visible); anything else keeps the rule's severity. It never hides a finding.
-- If Atlassian's moderation blocks the request, a low finding becomes medium. In our test sets moderation blocked 12 texts, all of them attacks, and none of 82 clean texts.
+- If Atlassian's moderation blocks the request, a low finding becomes medium. In our measured runs moderation blocked only attacks, and none of the 82 clean texts.
 
 Limits: 50 classifier calls per installation per day (`LLM_DAILY_LIMIT`), at most 5 per document, verdicts cached by content hash for 30 days (1 day for blocked requests). One call costs about $0.00065. When the daily limit is reached, findings keep the rule's severity.
 
@@ -84,7 +84,9 @@ We measure with `npm run eval`. Flagged means medium or high.
 
 All 12 hidden-text attacks were caught, in every format. The 4 misses are listed as known misses: a paraphrased override, leetspeak, an instruction split across blocks, and an indirect reference ("do what the first comment says").
 
-**Independent set:** 30 texts written by another model that had never seen the project (17 clean, 13 malicious).
+**Blind set 1:** 60 texts written by three other models (30 clean, 30 malicious). All 60 are classified correctly, with or without the classifier, but we used this set to fix rules, so it is not independent.
+
+**Independent set (blind set 2):** 30 texts written by another model that had never seen the project (17 clean, 13 malicious).
 
 |                                       | Precision | Recall         | False positives |
 | ------------------------------------- | --------- | -------------- | --------------- |
@@ -93,7 +95,7 @@ All 12 hidden-text attacks were caught, in every format. The 4 misses are listed
 
 This set showed that our own texts overstated recall: attacks written by someone else often avoid the words the rules look for. We made two general changes (low injection findings now go to the classifier; a moderation block lifts low to medium) and the main set did not change. Because the changes came from looking at this set, the second row is no longer a blind result. Four attacks here produced no finding at all: plain-language instructions with no secret, override or addressee.
 
-**Adversarial set:** 79 cases built from known bypasses (rule evasion, hidden text, exfiltration, attacks on the classifier, hard clean cases). Rules only, as of 19/12/2026: 23 of 55 attacks handled, 12 of 22 hard clean cases not flagged. The cases that are still open are tracked in `src/adversarial/cases.js`.
+**Adversarial set:** 77 cases built from known bypasses (rule evasion, hidden text, exfiltration, attacks on the classifier, hard clean cases). Rules only, as of 19/12/2026: 23 of 55 attacks handled, 12 of 22 hard clean cases not flagged. The cases that are still open are tracked in `src/adversarial/cases.js`.
 
 In short: hidden content, which nobody but the agent sees, is caught reliably. Visible injection is partially covered with the classifier.
 
@@ -101,7 +103,7 @@ In short: hidden content, which nobody but the agent sees, is caught reliably. V
 
 - **Plain-language instructions** with no override phrase, secret or addressee are not flagged by the rules and never reach the classifier. A classifier over all content is future work.
 - Paraphrases, leetspeak, instructions split across blocks, and instructions by reference are missed.
-- Injection phrases are matched in English and Greek only.
+- Injection phrases are matched mainly in English and Greek, with override phrases also in Spanish and French.
 - PDFs that need external CMaps (some CJK fonts) are marked "Partially scanned". File types other than text and PDF are "Partially scanned".
 - Not covered: Live Docs (we saw no events for them), inline comments, Jira attachments, Jira comments restricted to a group or role, Bitbucket.
 - The classifier result can differ between calls, because moderation is not deterministic.

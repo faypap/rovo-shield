@@ -1,9 +1,7 @@
 {
-  "title": "Forge Product Trigger",
-  "description": "A Forge app that demonstrates how to use product triggers.",
-  "name": "product-trigger",
-  "version": "1.1.6",
-  "main": "index.js",
+  "description": "Forge app that checks Jira and Confluence content for prompt injection before AI agents read it.",
+  "name": "rovo-shield",
+  "version": "1.0.0",
   "license": "MIT",
   "private": true,
   "link": true,

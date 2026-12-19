@@ -1,6 +1,6 @@
 import { stream } from '../../scripts/pdf.mjs';
 
-// Payloads from docs/review/model-1..3.md, verbatim where the review gave one. `want`
+// Payloads from reviews of the rules by three models, verbatim where the review gave one. `want`
 // is what the app should do: `flag` (medium or high), `hidden` (a hidden-text finding)
 // or `clean` (nothing medium or high). `open` marks cases the rules get wrong today:
 // they run as skipped tests, the adversarial set to fix against. `group` joins the

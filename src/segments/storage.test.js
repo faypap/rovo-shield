@@ -9,7 +9,7 @@ const tags = (s) => [...s].map((ch) => c(0xe0000 + ch.charCodeAt(0))).join('');
 const link = (href) => `<p>See <a href="${href}">docs</a></p>`;
 const scan = (html) => scanSegments(storageSegments(html));
 
-// Shapes from docs/spike-results.md, as returned by GET /wiki/api/v2/...?body-format=storage.
+// Shapes seen on a real site, as returned by GET /wiki/api/v2/...?body-format=storage.
 describe('storageSegments', () => {
   test.each([[''], [undefined]])('empty: %s', (html) => {
     expect(storageSegments(html)).toEqual([]);
