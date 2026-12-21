@@ -6,3 +6,4 @@ node_modules/
 coverage/
 .forge/
 .claude/settings.local.json
+CLAUDE.md
