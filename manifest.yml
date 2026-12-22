@@ -46,7 +46,6 @@ modules:
         function: onSettings
       render: native
       title: Rovo Shield
-      useAsConfig: true
   rovo:agent:
     - key: shield-analyst
       name: Shield Analyst

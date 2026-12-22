@@ -32,7 +32,7 @@ Atlassian Guard checks what goes out of Rovo (prompts and answers). Rovo Shield 
 
 **Both**
 
-- High findings open a security issue in a project you choose (one per issue or page while it is open; new findings are added to it). The security issue never contains the attacker's text.
+- High findings open a security issue in a Jira space you choose (one per issue or page while it is open; new findings are added to it). The security issue never contains the attacker's text.
 - "Mark as reviewed": a reviewer can accept the findings, but never on content they wrote (see [Review](#review)). If the text changes, the review is cleared.
 
 **Rovo agent: Shield Analyst**
@@ -114,8 +114,8 @@ In short: hidden content, which nobody but the agent sees, is caught reliably. V
 ## Install and set up
 
 1. Open the installation link and install on a site with Jira and Confluence. Both products share one installation, so they share storage, cache and limits.
-2. In Jira, create a project for security issues (any template with a Task issue type), and limit who can see it to your security team.
-3. Go to **Jira settings > Apps > Rovo Shield**. Choose that project and the issue type, then click **Send test issue** to check it. **Turn off** stops security issues; the checks keep running.
+2. In Jira, create a space for security issues (any template with a Task work type), and limit who can see it to your security team.
+3. In Jira, click the **gear icon > Marketplace apps**, then **Rovo Shield** in the left menu (expand the menu if it is hidden). Choose that space and the issue type, then click **Send test issue** to check it. **Turn off** stops security issues; the checks keep running.
 4. Create or edit an issue or page. The panel or byline updates within about a minute.
 
 For Shield Analyst, the site needs Rovo.
